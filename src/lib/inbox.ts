@@ -1,0 +1,15 @@
+import { z } from "zod";
+import { person } from "./schema";
+export const conversation = z.object({
+  room: z.uuid(),
+  person,
+  matched: z.boolean(),
+  starter: z.uuid(),
+  requested: z.boolean(),
+  replied: z.boolean(),
+  preview: z.string().nullable(),
+  activity: z.string(),
+  unread: z.number(),
+});
+export type Conversation = z.infer<typeof conversation>;
+export const inboxSchema = z.array(conversation);

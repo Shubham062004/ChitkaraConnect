@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { Navigation } from "@/components/navigation";
 import { current } from "@/lib/server";
 export default async function AppLayout({
