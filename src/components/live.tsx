@@ -12,7 +12,6 @@ import { browser } from "@/lib/browser";
 import type { Person } from "@/lib/schema";
 import { type Conversation, inboxSchema } from "@/lib/inbox";
 import { Navigation } from "./navigation";
-import { Celebrate } from "./celebrate";
 
 type Live = {
   rooms: Conversation[];
@@ -35,10 +34,8 @@ export function LiveInbox({
   children: React.ReactNode;
 }) {
   const [rooms, setRooms] = useState(initial);
-  const previous = useRef(initial);
   const [online, setOnline] = useState(new Set<string>());
   const [failed, setFailed] = useState(false);
-  const [match, setMatch] = useState<Conversation>();
   const generation = useRef(0);
   const path = usePathname();
   const refresh = useCallback(async () => {
@@ -48,16 +45,8 @@ export function LiveInbox({
     const result = inboxSchema.safeParse(data);
     setFailed(!!error || !result.success);
     if (!result.success) return;
-    const incoming = result.data.find(
-      (c) =>
-        c.matched &&
-        c.starter === me.id &&
-        previous.current.some((old) => old.room === c.room && !old.matched),
-    );
-    if (incoming) setMatch(incoming);
-    previous.current = result.data;
     setRooms(result.data);
-  }, [me.id]);
+  }, []);
 
   useEffect(() => {
     const db = browser();
@@ -116,14 +105,6 @@ export function LiveInbox({
     <Context.Provider value={{ rooms, online, refresh, failed }}>
       {children}
       <Navigation unread={rooms.reduce((n, c) => n + c.unread, 0)} />
-      {match && (
-        <Celebrate
-          me={me}
-          other={match.person}
-          room={match.room}
-          close={() => setMatch(undefined)}
-        />
-      )}
     </Context.Provider>
   );
 }

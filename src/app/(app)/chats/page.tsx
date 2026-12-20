@@ -4,27 +4,32 @@ import { useInbox } from "@/components/live";
 import { avatar } from "@/lib/schema";
 import Link from "next/link";
 import Image from "next/image";
+import type { Conversation } from "@/lib/inbox";
+
+function activeChat(c: Conversation) {
+  return c.preview !== null && (c.replied || c.matched);
+}
 
 export default function Chats() {
-  const [matches, setMatches] = useState(true);
+  const [messages, setMessages] = useState(true);
   const { rooms, online, refresh, failed } = useInbox();
-  const list = rooms.filter((c) => c.matched === matches);
+  const list = rooms.filter((c) => activeChat(c) === messages);
   return (
     <>
       <header>
         <h1>Chats</h1>
       </header>
       <div className="flex rounded-2xl bg-white/5 p-1 mb-3">
-        {["Matches", "Requests"].map((name, i) => {
-          const selected = matches === (i === 0);
+        {["Messages", "Requests"].map((name, i) => {
+          const selected = messages === (i === 0);
           const unread = rooms
-            .filter((c) => c.matched === (i === 0))
+            .filter((c) => activeChat(c) === (i === 0))
             .reduce((sum, c) => sum + c.unread, 0);
           return (
             <button
               key={name}
               aria-pressed={selected}
-              onClick={() => setMatches(!i)}
+              onClick={() => setMessages(!i)}
               className={
                 "flex-1 rounded-xl text-sm font-semibold " +
                 (selected ? "bg-violet-600" : "text-zinc-400")
@@ -42,8 +47,8 @@ export default function Chats() {
       )}
       {!list.length && (
         <p className="empty">
-          {matches
-            ? "Your matches can chat here."
+          {messages
+            ? "Your conversations will appear here."
             : "Message requests will appear here."}
         </p>
       )}

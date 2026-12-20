@@ -4,7 +4,7 @@ import { campus, configured } from "@/lib/schema";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const protectedRoute = /^\/(discover|chats|profile|matches)(\/|$)/.test(
+  const protectedRoute = /^\/(discover|chats|profile|groups)(\/|$)/.test(
     request.nextUrl.pathname,
   );
   const login = () => NextResponse.redirect(new URL("/login", request.url));
@@ -50,7 +50,7 @@ export const config = {
     "/login",
     "/signup",
     "/discover/:path*",
-    "/matches/:path*",
+    "/groups/:path*",
     "/chats/:path*",
     "/profile/:path*",
   ],

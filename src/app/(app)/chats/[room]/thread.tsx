@@ -44,7 +44,7 @@ export function Thread({
   } = useThread(room, history);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File>();
-  const [menu, setMenu] = useState<"menu" | "Unmatch" | "Block">();
+  const [menu, setMenu] = useState<"menu" | "End chat" | "Block">();
   const [emojis, setEmojis] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -130,9 +130,7 @@ export function Thread({
         )}
         {!messages.length && !pending.length && (
           <p className="empty">
-            {current.matched
-              ? "Say hello to " + person.name + "!"
-              : "Send one message to start. You can chat more after a reply or a match."}
+            Say hello to {person.name}!
           </p>
         )}
         {messages.map((m) => {
@@ -174,7 +172,7 @@ export function Thread({
       {error && <p role="alert">{error}</p>}
       {locked ? (
         <p className="text-center text-sm text-zinc-400 py-4">
-          Waiting for a reply or a match.
+          Waiting for a reply.
         </p>
       ) : (
         <>
@@ -300,9 +298,9 @@ export function Thread({
               {current.matched && (
                 <button
                   className="secondary"
-                  onClick={() => setMenu("Unmatch")}
+                  onClick={() => setMenu("End chat")}
                 >
-                  Unmatch
+                  End chat
                 </button>
               )}
               <button
@@ -315,12 +313,12 @@ export function Thread({
           ) : (
             <>
               <h2>
-                {menu} {person.name}?
+                {menu === "Block" ? "Block" : "End chat with"} {person.name}?
               </h2>
               <p className="my-5 text-zinc-300">
                 {menu === "Block"
                   ? "You won’t see each other in discovery or be able to message again."
-                  : "This removes the match and hides the conversation for both of you."}
+                  : "This ends the chat and hides the conversation for both of you."}
               </p>
               <button disabled={busy} className="primary" onClick={confirm}>
                 {menu}

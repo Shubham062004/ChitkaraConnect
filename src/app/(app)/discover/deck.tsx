@@ -10,7 +10,6 @@ import {
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Card } from "@/components/card";
-import { Celebrate } from "@/components/celebrate";
 import { avatar, type Person } from "@/lib/schema";
 import { batchSchema, recycleSkips, swipeSchema } from "@/lib/discovery";
 import { batch, swipe } from "./actions";
@@ -21,7 +20,6 @@ export function Deck({ me }: { me: Person }) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const [error, setError] = useState(false);
-  const [match, setMatch] = useState<{ other: Person; room: string }>();
   const [request, setRequest] = useState<string>();
   const round = useRef("");
   const lock = useRef(false);
@@ -90,7 +88,7 @@ export function Deck({ me }: { me: Person }) {
   }, [hint, request]);
 
   async function choose(right: boolean) {
-    if (!card || lock.current || match) return;
+    if (!card || lock.current) return;
     lock.current = true;
     setBusy(true);
     setHint(false);
@@ -109,9 +107,7 @@ export function Deck({ me }: { me: Person }) {
         }),
       ]);
       if (response.error === "retry") throw Error();
-      if (response.result?.matched)
-        setMatch({ other: card, room: response.result.room });
-      else if (response.result) setRequest(response.result.room);
+      if (response.result) setRequest(response.result.room);
       setQueue((q) => q.slice(1));
     } catch {
       setError(true);
@@ -186,9 +182,6 @@ export function Deck({ me }: { me: Person }) {
           )
         )}
       </div>
-      {match && (
-        <Celebrate me={me} {...match} close={() => setMatch(undefined)} />
-      )}
     </>
   );
 }

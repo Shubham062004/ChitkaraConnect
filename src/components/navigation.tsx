@@ -6,12 +6,12 @@ import { usePathname } from "next/navigation";
 const tabs = [
   ["Discover", Compass],
   ["Chats", MessagesSquare],
-  ["Matches", UsersRound],
+  ["Groups", UsersRound],
   ["Profile", UserRound],
 ] as const;
 export function Navigation({ unread = 0 }: { unread?: number }) {
   const path = usePathname();
-  if (path.startsWith("/chats/")) return null;
+  if (path.startsWith("/chats/") || path.startsWith("/groups/")) return null;
   return (
     <nav aria-label="Main">
       {tabs.map(([name, Icon]) => {

@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import {useRef,useState,useTransition} from "react";
+import {useRouter} from "next/navigation";
+import {ArrowRight, ChevronRight, LoaderCircle, Plus, Shuffle, UsersRound, X} from "lucide-react";
+import {Modal} from "@/components/modal";
+import {groupInput,membership,type CampusGroup} from "@/lib/groups";
+import {createGroup,joinGroup} from "./actions";
+import "./groups.css";
+
+const colors=["#8454dd","#bd438a","#237b92","#a95624","#267964","#535cbd"];
+function Summary({group}:{group:CampusGroup}){
+ const initials=group.name.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("").toUpperCase();
+ return <>
+ <span className="group-avatar" aria-hidden style={{backgroundColor:colors[parseInt(group.id.slice(0,4),16)%colors.length]}}>{initials}</span>
+ <div className="flex-1 min-w-0 wrap-anywhere">
+ <h3 className="font-semibold text-[15px] leading-snug">{group.name}</h3>
+ <span className="mt-1 flex gap-1 items-center text-xs text-zinc-400"><UsersRound size={14}/>{group.member_count} {group.member_count===1?"member":"members"}</span>
+ {group.description&&<p className="mt-2 text-[13px] text-zinc-300">{group.description}</p>}
+ </div>
+ </>
+}
+
+export function Directory({joined,available}:{joined:CampusGroup[];available:CampusGroup[]}){
+ const [open,setOpen]=useState(false);
+ const [busy,setBusy]=useState("");
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [shuffling,startShuffle]=useTransition();
+ const heading=useRef<HTMLHeadingElement>(null);
+ const router=useRouter();
+ const disabled=!!busy||shuffling;
+ function close(){setOpen(false);setError("")}
+ async function submit(group?:CampusGroup,form?:FormData){
+ if(disabled)return;
+ const fields=groupInput.safeParse(form?Object.fromEntries(form):null);
+ if(!group&&!fields.success){setError(fields.error.issues[0].message);return}
+ setBusy(group?.id??"create");setError("");setNotice("");
+ try{
+ const problem=group?await joinGroup(membership.parse(group.id)):await createGroup(fields.data);
+ if(problem){setError(problem);return}
+ setNotice(group?"Joined "+group.name:"Created "+fields.data?.name);
+ close();
+ heading.current?.scrollIntoView({block:"start"});
+ }catch{setError("Could not connect. Please try again.")}
+ finally{setBusy("")}
+ }
+ return <>
+ <header ref={heading}><h1>Groups</h1>
+ <button className="new-group" disabled={disabled} onClick={()=>{setError("");setOpen(true)}}><Plus size={18}/>New group</button></header>
+ <div className="groups-directory">
+ {notice&&<p role="status" className="mb-3 text-sm text-purple-300 wrap-anywhere">{notice}</p>}
+ {!open&&error&&<p role="alert">{error}</p>}
+ <section aria-labelledby="joined">
+ <h2 id="joined">Joined groups <span>{joined.length}</span></h2>
+ {joined.map(g=><Link key={g.id} className="group-row joined" href={"/groups/"+g.id}>
+ <Summary group={g}/><ChevronRight className="self-center shrink-0 text-purple-300" size={19}/>
+ </Link>)}
+ {!joined.length&&<div className="groups-intro">
+ <div className="group-symbol"><UsersRound size={25}/></div>
+ <p>Join a group or create one to start chatting.</p></div>}
+ </section>
+ <section aria-labelledby="explore">
+ <div className="flex items-center justify-between">
+ <h2 id="explore">Explore groups <span>{available.length}</span></h2>
+ {available.length>1&&<button className="icon text-purple-300" aria-label="Shuffle groups" disabled={disabled} onClick={()=>startShuffle(()=>router.refresh())}>{shuffling?<LoaderCircle className="animate-spin" size={18}/>:<Shuffle size={18}/>}</button>}
+ </div>
+ {available.map(g=><article key={g.id} className="group-row">
+ <Summary group={g}/>
+ <button className="join-group" aria-label={"Join "+g.name} onClick={()=>submit(g)} disabled={disabled}>{busy===g.id?<LoaderCircle size={18} className="animate-spin"/>:"Join"}</button>
+ </article>)}
+ {!available.length&&<div className="groups-empty">
+ {joined.length?<p>You’ve joined every group.</p>:<>
+ <p>No groups yet.</p>
+ <button disabled={disabled} onClick={()=>{setError("");setOpen(true)}}>Create the first group <ArrowRight size={16}/></button>
+ </>}
+ </div>}
+ </section>
+ </div>
+ {open&&<Modal label="Create group" onClose={()=>{if(!busy)close()}}>
+ <div className="flex justify-between items-center"><h2 className="text-xl">New group</h2>
+ <button className="icon" disabled={!!busy} aria-label="Close" onClick={close}><X size={20}/></button></div>
+ <form className="group-form" onSubmit={e=>{e.preventDefault();void submit(undefined,new FormData(e.currentTarget))}}>
+ <label>Group name<input name="name" placeholder="e.g. Campus photographers" maxLength={48} required/></label>
+ <label>Description <span className="font-normal text-zinc-400">(optional)</span><textarea rows={3} placeholder="What will you talk about?" name="description" maxLength={160}/></label>
+ <p className="text-xs text-zinc-400">Anyone on ChitConnect can join. Only members can read the chat.</p>
+ {error&&<p role="alert">{error}</p>}
+ <button type="submit" disabled={disabled} className="primary">{busy?"Creating…":"Create group"}</button></form>
+ </Modal>}
+ </>
+}

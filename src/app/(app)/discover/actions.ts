@@ -21,7 +21,7 @@ export async function swipe(input: unknown) {
     } as const;
   return {
     result: z
-      .object({ room: z.uuid(), matched: z.boolean() })
+      .object({ room: z.uuid() })
       .nullable()
       .parse(data),
   };
