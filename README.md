@@ -1,3 +1,88 @@
-# ChitConnect
+# ChitConnect 1.0.0
 
-Run `npm ci` and `npm run icons` to regenerate the transparent mark, app icons, favicon, manifest and Open Graph preview from `assets/app-icon.png`. Set NEXT_PUBLIC_SITE_URL to your public site origin for sharing.
+A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
+
+ChitConnect is an independent student community, not an official Chitkara University product.
+
+## Run locally on Windows
+
+Use Node.js 22.18+ or 24 LTS, npm and a running Docker Desktop Linux engine. Run PowerShell in the repository root. The checked-in configuration is for the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+
+```powershell
+npm.cmd ci
+npx.cmd --yes supabase@3.7.0 start
+npx.cmd --yes supabase@3.7.0 status
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+notepad.exe .env.local
+```
+
+Fill in the values on your machine. Do not paste keys into chat, commit them, or share the CLI status output.
+
+| Variable | Local value |
+| --- | --- |
+| NEXT_PUBLIC_SITE_URL | http://localhost:3000 |
+| NEXT_PUBLIC_SUPABASE_URL | Project URL, normally http://127.0.0.1:54321 |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key or legacy anon key |
+| SUPABASE_SERVICE_ROLE_KEY | Local secret or legacy service_role key, used only by the optional seed script |
+
+Save the file. Restart Next.js after changing variables. First startup applies the SQL migrations in `supabase/migrations`. On an existing local stack, use `npx.cmd --yes supabase@3.7.0 migration up --local` for pending migrations.
+
+```powershell
+npm.cmd run seed
+npm.cmd run dev
+```
+
+Open [localhost:3000](http://localhost:3000). Sign up with two test identities in different browser profiles before seeding if you want to test mutual swipes quickly. The optional seed creates 30 fake accounts with random passwords and locally rendered initials for photos. It refuses hosted projects and skips existing addresses. Remove the local service key from the environment when finished seeding. Use `npx.cmd --yes supabase@3.7.0 stop` to stop the local stack.
+
+Without a backend you can still preview the welcome, signup and login screens with `npm.cmd run dev`. Authentication requires a configured Supabase project.
+
+## Hosted Supabase and Vercel
+
+1. Use a fresh, dedicated Supabase project. The trigger on `auth.users` restricts all new accounts and email changes to the campus domain. Enable email/password signup, set the password minimum to 8, turn off Confirm Email, and leave anonymous, phone and social providers disabled. Set the site URL to your production origin.
+2. Apply both migrations once in filename order using the Supabase SQL editor, or use the CLI below after verifying the project reference. Do not seed production.
+
+```powershell
+npx.cmd --yes supabase@3.7.0 login
+npx.cmd --yes supabase@3.7.0 link --project-ref YOUR_PROJECT_REF
+npx.cmd --yes supabase@3.7.0 db push
+```
+
+3. Check that Storage has public `avatars` and private `chat-images`. Confirm `conversations` and `messages` belong to the `supabase_realtime` publication. The first migration installs policies for private presence and typing channels. Leave Postgres Changes enabled. See [Realtime authorization](https://supabase.com/docs/guides/realtime/authorization).
+4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set only the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Never put the service role key in Vercel or in a public variable.
+5. Run the two-account checks below on a staging project before a public rollout.
+
+**Identity limitation** — V1 validates the email string but cannot establish that someone owns that mailbox or attends the university. Public avatars are readable by anyone with the URL. Chat images require an authenticated, visible conversation. This release does not include verification or moderation.
+
+## App behavior
+
+- Each tab stores a discovery round ID in session storage. PostgreSQL returns up to ten candidates, prioritizing unseen profiles. The queue preloads the next photos. Skips can repeat only in a new round after exhaustion. Change `recycleSkips` in `src/lib/discovery.ts` to disable automatic recycling. Right swipes remain excluded after unmatching.
+- A right swipe creates a thread visible only to the sender. A first message makes it visible to the recipient in Requests. A reply unlocks ongoing messages. A mutual right swipe moves the thread into Matches and unlocks it even without a reply. Unmatch hides the thread for both people. Block also prevents discovery in either direction.
+- The database serializes pair changes, checks membership and enforces one initial send, idempotent retries and at most 12 sends per 15 seconds per sender. The chat loads 30 messages per page. Delivered means a visible recipient session acknowledged the message. Seen means the recipient had the conversation open. Realtime updates are supplemented by periodic refresh.
+- Profile photos are cropped to a square. JPEG, PNG and WebP uploads up to 5 MB are compressed to JPEG in the browser and processed again on the server. Photos and text are sent separately.
+
+## Checks and assets
+
+```powershell
+npm.cmd run icons
+npm.cmd test
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd start
+```
+
+`scripts/generate-icons.mjs` uses Sharp and the bundled Poppins files. It reads the unchanged 512×512 `assets/app-icon.png`, extracts the transparent mark and regenerates the favicon, PNG sizes, maskable icon, social image and manifest in `public`. The welcome illustration is a separate generated asset at `public/campus.webp`.
+
+`npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
+
+## Manual acceptance checks
+
+Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.
+
+1. **Signup and login.** Reject a personal address, a password under eight characters, out-of-range ages and files over 5 MB. Sign up with campus addresses. Crop a photo, choose a custom course and five hobbies. Reload, edit the profile, verify that email stays read-only and check logout and protected redirects.
+2. **Discover.** Check that A never sees A. Drag B left, exhaust the round, and verify that B can return. Drag B right. Reload and cycle through the deck. B must stay absent. With no eligible candidates, check the empty screen. Repeat with mouse, keyboard and reduced motion.
+3. **Requests.** Before B swipes right, send one text or photo from A. Confirm B sees a request and A cannot send another message. Check that replying from B unlocks both sides and keeps the conversation in Requests until a match.
+4. **Match.** Have B swipe right on A. Verify the celebration, one grid entry per user, the existing thread under Matches and unrestricted conversation subject to rate limits. Retry the same swipe and confirm a single match.
+5. **Realtime.** Test presence, typing, emoji, photos, preview, unread counts, timestamps, delivery and seen status across both sessions. Send over 30 messages at a normal pace and scroll up. Interrupt the connection, reconnect and retry a failed send without duplication. Check C cannot open the thread or download its photos.
+6. **Unmatch and block.** Cancel each confirmation first. Unmatch A and B and verify both lose access. Start a separate thread with C and block. Confirm the pair cannot discover each other or send messages in either direction.
+7. **Layout.** Inspect all screens at 360, 390 and 430 CSS pixels and on a wider viewport. Check keyboard focus, touch targets, bottom safe areas, keyboard resizing and the 480px desktop cap.
