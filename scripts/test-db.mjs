@@ -1,0 +1,108 @@
+import { PGlite } from "@electric-sql/pglite";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+
+const db = new PGlite();
+const run = async (sql, params = []) => (await db.query(sql, params)).rows;
+const uid = () => randomUUID();
+const [a, b, c, round] = [uid(), uid(), uid(), uid()];
+const as = (id) => run("select set_config('app.id',$1,false)", [id]);
+try {
+  await db.exec(`
+ create role authenticated; create role service_role; create role anon;
+ create schema auth; create schema storage; create schema realtime;
+ create table auth.users(id uuid primary key,email text,is_anonymous boolean default false);
+ create function auth.uid() returns uuid language sql as $$select current_setting('app.id')::uuid$$;
+ create table storage.objects(bucket_id text,name text);
+ create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
+ create table realtime.messages(extension text);
+ create function realtime.topic() returns text language sql as $$select ''::text$$;
+ grant usage on schema auth,storage,realtime to authenticated;
+ grant select,insert on storage.objects to authenticated;
+ alter table storage.objects enable row level security;
+ create publication supabase_realtime;`);
+  await db.exec(
+    await readFile(
+      "supabase/migrations/20261220000100_chitconnect.sql",
+      "utf8",
+    ),
+  );
+  await assert.rejects(
+    run("insert into auth.users values($1,'bad@example.com')", [uid()]),
+    /chitkara/,
+  );
+  for (const id of [a, b, c]) {
+    await run("insert into auth.users values($1,$2)", [
+      id,
+      id + "@chitkara.edu.in",
+    ]);
+    const path = id + "/" + uid() + ".jpg";
+    await as(id);
+    await run("set role authenticated");
+    await run("insert into storage.objects values('avatars',$1)", [path]);
+    await run("select save_profile('Testing',20,array['Coding'],'BCA',$1)", [
+      path,
+    ]);
+    await run("reset role");
+  }
+  await run("set role authenticated");
+  await as(a);
+  const deck = async (r = round) =>
+    (await run("select id from deck($1,'{}')", [r])).map((p) => p.id);
+  const swipe = async (id, direction) =>
+    (await run("select swipe($1,$2,$3) x", [id, direction, round]))[0].x;
+  assert.deepEqual((await deck()).sort(), [b, c].sort());
+  await swipe(c, "left");
+  const { room } = await swipe(b, "right");
+  assert.deepEqual(await deck(), []);
+  assert.deepEqual(await deck(uid()), [c]);
+  const inbox = () => run("select * from inbox()");
+  assert.equal((await inbox())[0].person.id, b);
+  await as(b);
+  assert.equal((await inbox()).length, 0);
+  const send = (id = uid()) =>
+    run("select * from send_message($1,$2,'hey',null)", [room, id]);
+  await assert.rejects(send(), /unavailable/);
+  await as(a);
+  const key = uid();
+  await send(key);
+  await send(key);
+  await assert.rejects(send(), /Wait/);
+  await assert.rejects(
+    run("insert into messages default values"),
+    /permission denied/,
+  );
+  await as(c);
+  assert.equal((await run("select * from messages")).length, 0);
+  await assert.rejects(send(), /unavailable/);
+  await as(b);
+  assert.equal(Number((await inbox())[0].unread), 1);
+  await run("select acknowledge($1)", [room]);
+  assert.equal(Number((await inbox())[0].unread), 0);
+  await send();
+  await as(a);
+  await send();
+  await as(b);
+  assert.equal((await swipe(a, "right")).matched, true);
+  await swipe(a, "right");
+  assert.equal((await run("select * from matches")).length, 1);
+  await run("select close_room($1,false)", [room]);
+  await assert.rejects(send(), /unavailable/);
+  await as(a);
+  assert.equal((await inbox()).length, 0);
+  const second = await swipe(c, "right");
+  await run("select close_room($1,true)", [second.room]);
+  await as(c);
+  assert(!(await deck()).includes(a));
+  await assert.rejects(swipe(a, "right"), /unavailable/);
+  console.log(
+    "Campus restriction, RLS, deck, requests, receipts, matches and closures passed.",
+  );
+} catch (error) {
+  console.error(error.message, error.detail, error.where, error.position);
+  process.exitCode = 1;
+} finally {
+  await db.close();
+}
