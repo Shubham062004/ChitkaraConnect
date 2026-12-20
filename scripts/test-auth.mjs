@@ -53,7 +53,10 @@ for (const path of [
   "/matches",
 ]) {
   const entry = ["/login", "/signup"].includes(path);
-  assert.equal(routeFor(path, "guest"), entry ? null : "/login");
+  assert.equal(
+    routeFor(path, "guest"),
+    entry || path === "/" ? null : "/login",
+  );
   assert.equal(
     routeFor(path, "incomplete"),
     path === "/onboarding" ? null : "/onboarding",

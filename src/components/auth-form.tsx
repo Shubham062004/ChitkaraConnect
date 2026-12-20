@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { login } from "@/app/auth";
@@ -13,7 +14,14 @@ export function LoginForm() {
   const [error, setError] = useState("");
   return (
     <main className="account">
-      <header className="flex justify-center">
+      <header className="relative flex items-center justify-center">
+        <Link
+          href="/"
+          className="icon absolute left-0"
+          aria-label="Back to home"
+        >
+          <ArrowLeft />
+        </Link>
         <Logo />
       </header>
       <h1>Welcome back</h1>

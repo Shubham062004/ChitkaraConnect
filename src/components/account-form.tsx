@@ -62,9 +62,9 @@ export function AccountForm({
   return (
     <div className="account">
       <header className="relative flex items-center justify-center">
-        {edit && (
+        {(edit || creating) && (
           <Link
-            href="/profile"
+            href={edit ? "/profile" : "/"}
             className="icon absolute left-0"
             aria-label="Back"
           >

@@ -34,7 +34,7 @@ npm.cmd run dev
 
 Open [localhost:3000](http://localhost:3000). Sign up with two test identities in different browser profiles before seeding if you want to test mutual swipes quickly. The optional seed creates 30 fake accounts with random passwords and locally rendered initials for photos. It refuses hosted projects and skips existing addresses. Remove the local service key from the environment when finished seeding. Use `npx.cmd --yes supabase@3.7.0 stop` to stop the local stack.
 
-Without a backend you can still preview the signup and login screens with `npm.cmd run dev`. Authentication requires a configured Supabase project.
+Without a backend you can still preview the welcome, signup and login screens with `npm.cmd run dev`. Authentication requires a configured Supabase project.
 
 ## Hosted Supabase and Vercel
 
@@ -88,7 +88,7 @@ npm.cmd start
 
 Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.
 
-1. **Signup and onboarding.** Visit / while logged out and expect /login. Reject a personal email and a password under eight characters. Use a campus email and password. With a separate incomplete account, check that /discover, /chats, /profile and /groups redirect to /onboarding. Reject ages outside 16 to 60 and images over 5 MB. Crop one photo, enter a name, choose a custom course and add up to five hobbies. Submit Create account and expect /discover directly. Check profile editing and read-only email. Log out, test a duplicate signup and a wrong password, then log back in. Expect /discover even when revisiting /signup or /onboarding.
+1. **Signup and onboarding.** Visit / while logged out and check that the welcome screen links to signup and login. Reject a personal email and a password under eight characters. Use a campus email and password. With a separate incomplete account, check that /discover, /chats, /profile and /groups redirect to /onboarding. Reject ages outside 16 to 60 and images over 5 MB. Crop one photo, enter a name, choose a custom course and add up to five hobbies. Submit Create account and expect /discover directly. Check profile editing and read-only email. Log out, test a duplicate signup and a wrong password, then log back in. Expect /discover even when revisiting /signup or /onboarding.
 2. **Discover.** Check that A never sees A. Drag B left, exhaust the round, and verify that B can return. Drag B right. Reload and cycle through the deck. B must stay absent. With no eligible candidates, check the empty screen. Repeat with mouse, keyboard and reduced motion.
 3. **Requests.** Before B swipes right, send one text or photo from A. Confirm B sees a request and A cannot send another message. Check that replying from B unlocks both sides and moves the conversation to Messages.
 4. **Groups.** Create a group in A and check automatic membership. Find it in B's Explore groups, join and check that it moves to Joined groups. Open it to confirm the description and two members. Refresh to check persistence. Have B swipe right on A and confirm the existing conversation stays in Messages without an announcement.
