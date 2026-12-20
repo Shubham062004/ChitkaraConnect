@@ -18,15 +18,3 @@ export const campusGroup = groupInput.extend({
 });
 export type CampusGroup = z.infer<typeof campusGroup>;
 export const membership = z.uuid();
-export const postInput = z.object({
-  group_id: membership,
-  body: z.string().trim().min(1).max(2000),
-});
-export const groupMessage = postInput.extend({
-  id: z.uuid(),
-  sender: z.uuid(),
-  sender_name: z.string(),
-  created_at: z.string(),
-});
-export type GroupMessage = z.infer<typeof groupMessage>;
-export const historyLimit = 40;
