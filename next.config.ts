@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Auth actions receive passwords. Keep function arguments out of dev logs.
+  logging: { serverFunctions: false },
   async redirects() {
     return [{ source: "/matches", destination: "/groups", permanent: false }];
   },
