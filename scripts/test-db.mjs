@@ -57,6 +57,60 @@ try {
   }
   await run("set role authenticated");
   await as(a);
+  const groupList = () => run("select * from group_directory");
+  const [{ id: group }] = await run(
+    "insert into campus_groups(name,description) values ('Sketch Club','Draw together') returning id",
+  );
+  const join = () =>
+    run("insert into group_members(group_id) values ($1)", [group]);
+  const post = () =>
+    run(
+      "insert into group_messages(group_id,body) values ($1,'Hello') returning *",
+      [group],
+    );
+  const history = () =>
+    run("select * from group_messages where group_id=$1", [group]);
+  assert.equal((await groupList())[0].member_count, 1);
+  assert.ok((await groupList())[0].joined_at);
+  await assert.rejects(
+    run("insert into campus_groups(name) values ('sketch club')"),
+    /unique/,
+  );
+  await assert.rejects(
+    run("insert into campus_groups(name) values ('   ')"),
+    /check constraint/,
+  );
+  const [posted] = await post();
+  assert.equal(posted.sender, a);
+  assert.equal(posted.sender_name, "Testing");
+  await as(b);
+  assert.equal((await groupList())[0].joined_at, null);
+  assert.equal((await history()).length, 0);
+  await assert.rejects(post(), /row-level security/);
+  await assert.rejects(
+    run("insert into group_members(group_id,user_id) values ($1,$2)", [
+      group,
+      c,
+    ]),
+    /permission denied/,
+  );
+  await join();
+  await assert.rejects(join(), /unique/);
+  assert.equal((await history()).length, 1);
+  assert.equal((await groupList())[0].member_count, 2);
+  assert.equal((await run("select * from group_members")).length, 1);
+  await assert.rejects(
+    run("update campus_groups set member_count=10"),
+    /permission denied/,
+  );
+  await post();
+  await as(c);
+  await join();
+  assert.equal((await history()).length, 2);
+  await run("set role anon");
+  await assert.rejects(groupList(), /permission denied/);
+  await run("set role authenticated");
+  await as(a);
   const deck = async (r = round) =>
     (await run("select id from deck($1,'{}')", [r])).map((p) => p.id);
   const swipe = async (id, direction) =>
@@ -124,6 +178,13 @@ try {
   await as(c);
   assert(!(await deck()).includes(a));
   await assert.rejects(swipe(a, "right"), /unavailable/);
+  assert.deepEqual(
+    (await history()).map((m) => m.sender),
+    [b],
+  );
+  console.log(
+    "Group directory, automatic membership, duplicate joins and private chat passed.",
+  );
   console.log(
     "Campus restriction, RLS, deck, requests, receipts, image policies, send limits, matches and closures passed.",
   );
