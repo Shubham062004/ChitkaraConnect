@@ -18,12 +18,12 @@ notepad.exe .env.local
 
 Fill in the values on your machine. Do not paste keys into chat, commit them, or share the CLI status output.
 
-| Variable | Local value |
-| --- | --- |
-| NEXT_PUBLIC_SITE_URL | http://localhost:3000 |
-| NEXT_PUBLIC_SUPABASE_URL | Project URL, normally http://127.0.0.1:54321 |
-| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key or legacy anon key |
-| SUPABASE_SERVICE_ROLE_KEY | Local secret or legacy service_role key, used only by the optional seed script |
+| Variable                             | Local value                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| NEXT_PUBLIC_SITE_URL                 | http://localhost:3000                                                          |
+| NEXT_PUBLIC_SUPABASE_URL             | Project URL, normally http://127.0.0.1:54321                                   |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key or legacy anon key                                             |
+| SUPABASE_SERVICE_ROLE_KEY            | Local secret or legacy service_role key, used only by the optional seed script |
 
 Save the file. Restart Next.js after changing variables. First startup applies the SQL migrations in `supabase/migrations`. On an existing local stack, use `npx.cmd --yes supabase@3.7.0 migration up --local` for pending migrations.
 
@@ -34,12 +34,12 @@ npm.cmd run dev
 
 Open [localhost:3000](http://localhost:3000). Sign up with two test identities in different browser profiles before seeding if you want to test mutual swipes quickly. The optional seed creates 30 fake accounts with random passwords and locally rendered initials for photos. It refuses hosted projects and skips existing addresses. Remove the local service key from the environment when finished seeding. Use `npx.cmd --yes supabase@3.7.0 stop` to stop the local stack.
 
-Without a backend you can still preview the welcome, signup and login screens with `npm.cmd run dev`. Authentication requires a configured Supabase project.
+Without a backend you can still preview the signup and login screens with `npm.cmd run dev`. Authentication requires a configured Supabase project.
 
 ## Hosted Supabase and Vercel
 
-1. Use a fresh, dedicated Supabase project. The trigger on `auth.users` restricts all new accounts and email changes to the campus domain. Enable email/password signup, set the password minimum to 8, turn off Confirm Email, and leave anonymous, phone and social providers disabled. Set the site URL to your production origin.
-2. Apply both migrations once in filename order using the Supabase SQL editor, or use the CLI below after verifying the project reference. Do not seed production.
+1. Use a fresh, dedicated Supabase project. The trigger on `auth.users` restricts all new accounts and email changes to the campus domain. Enable email/password signup, set the password minimum to 8, set **Authentication > Sign In / Providers > Email > Confirm email** to **OFF**, and leave anonymous, phone and social providers disabled. Set the site URL to your production origin.
+2. Apply all pending migrations once in filename order using the Supabase SQL editor, or use the CLI below after verifying the project reference. Do not seed production.
 
 ```powershell
 npx.cmd --yes supabase@3.7.0 login
@@ -51,12 +51,21 @@ npx.cmd --yes supabase@3.7.0 db push
 4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set only the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Never put the service role key in Vercel or in a public variable.
 5. Run the two-account checks below on a staging project before a public rollout.
 
+### Instant signup and onboarding
+
+For an existing ChitConnect database with the group migrations installed, run [20261220194610_instant_onboarding.sql](supabase/migrations/20261220194610_instant_onboarding.sql) once. Paste the entire file into the SQL editor or use the CLI above. Skip it if it is already listed in migration history. The migration preserves existing profiles and adds an empty row for accounts without one.
+
+Turn off **Confirm email** in the dashboard for each hosted project. This setting is separate from the migration. Local development uses `auth.email.enable_confirmations: false` in `supabase/config.jsonc`. The signup form calls Supabase with just a campus email and password. A missing session produces a configuration error.
+
+The database enforces the campus domain on account creation and email updates. A [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) can give a clearer error to clients that call Auth directly. It is optional and only covers creation. The profile trigger synchronizes the email, which stays private. The generated `onboarding_complete` flag requires a name, age, hobbies, course and avatar path. The existing `avatar` column stores the path in the avatars bucket.
+
 **Identity limitation** — V1 validates the email string but cannot establish that someone owns that mailbox or attends the university. Public avatars are readable by anyone with the URL. Chat images require an authenticated, visible conversation. This release does not include verification or moderation.
 
 ## App behavior
 
-- Each tab stores a discovery round ID in session storage. PostgreSQL returns up to ten candidates, prioritizing unseen profiles. The queue preloads the next photos. Skips can repeat only in a new round after exhaustion. Change `recycleSkips` in `src/lib/discovery.ts` to disable automatic recycling. Right swipes remain excluded after unmatching.
-- A right swipe creates a thread visible only to the sender. A first message makes it visible to the recipient in Requests. A reply unlocks ongoing messages. A mutual right swipe moves the thread into Matches and unlocks it even without a reply. Unmatch hides the thread for both people. Block also prevents discovery in either direction.
+- Each tab stores a discovery round ID in session storage. PostgreSQL returns up to ten candidates, prioritizing unseen profiles. The queue preloads the next photos. Skips can repeat only in a new round after exhaustion. Change `recycleSkips` in `src/lib/discovery.ts` to disable automatic recycling. Right swipes remain excluded after ending a chat.
+- A right swipe creates a thread in Requests. The first message makes it visible to the recipient. A reply or two right swipes unlock further messages. Active conversations with a message appear in Messages. End chat hides a thread for both people. Block also prevents discovery in either direction.
+- Groups lists joined groups first, followed by all other groups in random order. Creators join automatically. Open a joined group to read its description and member count.
 - The database serializes pair changes, checks membership and enforces one initial send, idempotent retries and at most 12 sends per 15 seconds per sender. The chat loads 30 messages per page. Delivered means a visible recipient session acknowledged the message. Seen means the recipient had the conversation open. Realtime updates are supplemented by periodic refresh.
 - Profile photos are cropped to a square. JPEG, PNG and WebP uploads up to 5 MB are compressed to JPEG in the browser and processed again on the server. Photos and text are sent separately.
 
@@ -79,10 +88,10 @@ npm.cmd start
 
 Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.
 
-1. **Signup and login.** Reject a personal address, a password under eight characters, out-of-range ages and files over 5 MB. Sign up with campus addresses. Crop a photo, choose a custom course and five hobbies. Reload, edit the profile, verify that email stays read-only and check logout and protected redirects.
+1. **Signup and onboarding.** Visit / while logged out and expect /login. Reject a personal email and a password under eight characters. Register a campus email and check that /onboarding opens immediately. Try /discover, /chats, /profile and /groups before saving. Each should return to /onboarding. Reject ages outside 16 to 60 and images over 5 MB. Crop one photo, enter a name, choose a custom course and add up to five hobbies. Save and check /discover. Check profile editing and read-only email. Log out, test a duplicate signup and a wrong password, then log back in. Expect /discover even when revisiting /signup or /onboarding.
 2. **Discover.** Check that A never sees A. Drag B left, exhaust the round, and verify that B can return. Drag B right. Reload and cycle through the deck. B must stay absent. With no eligible candidates, check the empty screen. Repeat with mouse, keyboard and reduced motion.
-3. **Requests.** Before B swipes right, send one text or photo from A. Confirm B sees a request and A cannot send another message. Check that replying from B unlocks both sides and keeps the conversation in Requests until a match.
-4. **Match.** Have B swipe right on A. Verify the celebration, one grid entry per user, the existing thread under Matches and unrestricted conversation subject to rate limits. Retry the same swipe and confirm a single match.
+3. **Requests.** Before B swipes right, send one text or photo from A. Confirm B sees a request and A cannot send another message. Check that replying from B unlocks both sides and moves the conversation to Messages.
+4. **Groups.** Create a group in A and check automatic membership. Find it in B's Explore groups, join and check that it moves to Joined groups. Open it to confirm the description and two members. Refresh to check persistence. Have B swipe right on A and confirm the existing conversation stays in Messages without an announcement.
 5. **Realtime.** Test presence, typing, emoji, photos, preview, unread counts, timestamps, delivery and seen status across both sessions. Send over 30 messages at a normal pace and scroll up. Interrupt the connection, reconnect and retry a failed send without duplication. Check C cannot open the thread or download its photos.
-6. **Unmatch and block.** Cancel each confirmation first. Unmatch A and B and verify both lose access. Start a separate thread with C and block. Confirm the pair cannot discover each other or send messages in either direction.
+6. **End chat and block.** Cancel each action first. End the chat between A and B and verify both lose access. Start a separate thread with C and block. Confirm the pair cannot discover each other or send messages in either direction.
 7. **Layout.** Inspect all screens at 360, 390 and 430 CSS pixels and on a wider viewport. Check keyboard focus, touch targets, bottom safe areas, keyboard resizing and the 480px desktop cap.
