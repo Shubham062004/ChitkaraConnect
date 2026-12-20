@@ -2,10 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
-import { save } from "@/app/auth";
+import { CredentialsFields } from "./auth-form";
+import { save, signup } from "@/app/auth";
 import {
   avatar,
   courses,
+  credentials,
   formSchema,
   hobby,
   interests,
@@ -20,13 +22,17 @@ export function AccountForm({
   profile,
   email,
 }: {
-  mode: "onboarding" | "edit";
+  mode: "signup" | "onboarding" | "edit";
   profile?: Person;
   email?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [emailError, setEmailError] = useState("");
+  // Once Auth succeeds, an upload retry must reuse the new session.
+  const [registered, setRegistered] = useState(false);
+  const creating = mode === "signup" && !registered;
   const [photo, setPhoto] = useState<File>();
   const [chosen, setChosen] = useState(profile?.hobbies ?? []);
   const [custom, setCustom] = useState("");
@@ -67,12 +73,32 @@ export function AccountForm({
         )}
         <Logo />
       </header>
-      <h1>{edit ? "Edit profile" : "Set up your profile"}</h1>
+      <h1>
+        {creating
+          ? "Create account"
+          : edit
+            ? "Edit profile"
+            : "Set up your profile"}
+      </h1>
       <form
+        method="post"
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
           const fields = new FormData(e.currentTarget);
+          const auth = creating
+            ? credentials.safeParse(Object.fromEntries(fields))
+            : null;
+          if (auth && !auth.success) {
+            const issue = auth.error.issues[0];
+            if (issue.path[0] === "email") {
+              setEmailError(issue.message);
+              setError("");
+              return;
+            }
+            setError(issue.message);
+            return;
+          }
           const values = formSchema.safeParse({
             photo,
             name: fields.get("name"),
@@ -88,6 +114,15 @@ export function AccountForm({
           setError("");
           setBusy(true);
           try {
+            if (auth) {
+              const authError = await signup(auth.data);
+              if (authError) {
+                setError(authError);
+                setBusy(false);
+                return;
+              }
+              setRegistered(true);
+            }
             const problem = await save(values.data);
             if (problem) {
               setError(problem);
@@ -198,6 +233,13 @@ export function AccountForm({
             </button>
           </div>
         </fieldset>
+        {creating && (
+          <CredentialsFields
+            emailError={emailError}
+            setEmailError={setEmailError}
+            clearError={() => setError("")}
+          />
+        )}
         {edit && (
           <label>
             University email
@@ -206,9 +248,23 @@ export function AccountForm({
         )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? "Saving..." : edit ? "Save profile" : "Continue to Discover"}
+          {busy
+            ? "Saving..."
+            : creating
+              ? "Create account"
+              : edit
+                ? "Save profile"
+                : "Continue to Discover"}
         </button>
       </form>
+      {creating && (
+        <Link
+          className="flex min-h-12 items-center justify-center text-sm text-purple-300 mt-3"
+          href="/login"
+        >
+          Already registered? Log in
+        </Link>
+      )}
     </div>
   );
 }

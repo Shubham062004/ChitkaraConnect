@@ -33,9 +33,7 @@ export async function signup(input: unknown) {
   if (!configured) return setup;
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
-  const problem = await signUp((await server()).auth, parsed.data);
-  if (problem) return problem;
-  return { destination: "/onboarding" };
+  return signUp((await server()).auth, parsed.data);
 }
 
 export async function logout() {
@@ -85,7 +83,7 @@ export async function save(input: unknown) {
     const { error } = await bucket.upload(path, image, {
       contentType: "image/jpeg",
     });
-    if (error) return "Upload failed. Reload to retry with your account.";
+    if (error) return "Photo upload failed. Please try again.";
   }
   if (!path) return "Add a profile photo.";
   const { error } = await db.rpc("save_profile", {
