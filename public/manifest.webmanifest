@@ -1,0 +1,35 @@
+{
+  "name": "ChitConnect",
+  "short_name": "ChitConnect",
+  "description": "Your Campus. Your People. Your Circle.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0D0B18",
+  "background_color": "#0D0B18",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
