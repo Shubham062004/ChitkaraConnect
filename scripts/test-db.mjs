@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 const db = new PGlite();
@@ -10,7 +10,7 @@ const [a, b, c, round] = [uid(), uid(), uid(), uid()];
 const as = (id) => run("select set_config('app.id',$1,false)", [id]);
 try {
   await db.exec(`
- create role authenticated; create role service_role; create role anon;
+ create role authenticated; create role service_role bypassrls; create role anon;
  create schema auth; create schema storage; create schema realtime;
  create table auth.users(id uuid primary key,email text,is_anonymous boolean default false);
  create function auth.uid() returns uuid language sql as $$select current_setting('app.id')::uuid$$;
@@ -23,16 +23,24 @@ try {
  grant select,insert on storage.objects to authenticated;
  alter table storage.objects enable row level security;
  create publication supabase_realtime;`);
-  await db.exec(
-    await readFile(
-      "supabase/migrations/20261220000100_chitconnect.sql",
-      "utf8",
-    ),
-  );
+  const directory = "supabase/migrations";
+  for (const file of (await readdir(directory))
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await db.exec(await readFile(directory + "/" + file, "utf8"));
+  }
   await assert.rejects(
     run("insert into auth.users values($1,'bad@example.com')", [uid()]),
     /chitkara/,
   );
+  await run("insert into auth.users values($1,'demo@chitkara.edu.in')", [a]);
+  await run("set role service_role");
+  await run(
+    "insert into profiles values($1,'Test',18,array['Coding'],'BCA',$2)",
+    [a, a + "/" + uid() + ".jpg"],
+  );
+  await run("reset role");
+  await run("delete from auth.users where id=$1", [a]);
   for (const id of [a, b, c]) {
     await run("insert into auth.users values($1,$2)", [
       id,
