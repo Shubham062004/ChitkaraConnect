@@ -1,4 +1,43 @@
-.profile-card{position:relative;isolation:isolate;display:flex;align-items:flex-end;overflow:hidden;border-radius:28px;background:var(--panel);height:100%;box-shadow:0 10px 24px #0003;user-select:none}
-.profile-card>div{position:relative;padding:94px 20px 26px;width:100%;background:linear-gradient(transparent,#0b071ac9 40%,#0b071afa);overflow-wrap:anywhere}
-.profile-card h2{font-size:clamp(24px,7vw,32px)}
-.profile-card img{pointer-events:none}
+.profile-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--panel);
+  height: 100%;
+  box-shadow: 0 10px 24px #0003;
+  user-select: none;
+}
+.profile-card > div {
+  position: relative;
+  padding: 94px 20px 26px;
+  width: 100%;
+  background: linear-gradient(transparent, #0b071ac9 40%, #0b071afa);
+  overflow-wrap: anywhere;
+}
+.profile-card h2 {
+  font-size: clamp(24px, 7vw, 32px);
+}
+.profile-card img {
+  pointer-events: none;
+}
+
+.profile-card span {
+  max-width: 100%;
+}
+@media (max-height: 700px) {
+  .profile-card > div {
+    padding: 56px 14px 16px;
+  }
+  .profile-card h2 {
+    font-size: 23px;
+  }
+  .profile-card p {
+    font-size: 12px;
+  }
+  .profile-card div > span {
+    padding: 4px 9px;
+  }
+}

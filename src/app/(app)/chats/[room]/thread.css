@@ -1,4 +1,30 @@
-.thread{display:flex;flex-direction:column;min-height:0;flex:1;padding-bottom:var(--bottom)}
-.bubble{padding:10px 14px;max-width:85%;border-radius:17px 17px 17px 4px;background:#242037;overflow-wrap:anywhere;white-space:pre-wrap;font-size:15px;margin:8px 0;width:fit-content}
-.bubble.mine{border-radius:17px 17px 4px 17px;margin-left:auto;background:linear-gradient(120deg,#6d3fe0,#9432bb)}
-.bubble small{display:block;text-align:right;font-size:10px;opacity:.82;margin-top:5px}
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: var(--bottom);
+}
+.bubble {
+  padding: 10px 14px;
+  max-width: 85%;
+  border-radius: 17px 17px 17px 4px;
+  background: #242037;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 15px;
+  margin: 8px 0;
+  width: fit-content;
+}
+.bubble.mine {
+  border-radius: 17px 17px 4px 17px;
+  margin-left: auto;
+  background: linear-gradient(120deg, #6d3fe0, #9432bb);
+}
+.bubble small {
+  display: block;
+  text-align: right;
+  font-size: 10px;
+  opacity: 0.82;
+  margin-top: 5px;
+}

@@ -145,7 +145,7 @@ export function AccountForm({
                 list="courses"
                 required
                 value={course}
-                placeholder="Search courses or choose Other"
+                placeholder="Search or select Other"
                 onChange={(e) => setCourse(e.target.value)}
               />
             </label>
