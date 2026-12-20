@@ -88,7 +88,26 @@ try {
   assert.equal((await swipe(a, "right")).matched, true);
   await swipe(a, "right");
   assert.equal((await run("select * from matches")).length, 1);
+  const imageId = uid();
+  const path = room + "/" + b + "/" + imageId + ".jpg";
+  const objects = () =>
+    run("select name from storage.objects where bucket_id='chat-images'");
+  const upload = () =>
+    run("insert into storage.objects values('chat-images',$1)", [path]);
+  await as(c);
+  await assert.rejects(upload(), /row-level security/);
+  await as(b);
+  await upload();
+  await run("select * from send_message($1,$2,null,$3)", [room, imageId, path]);
+  await as(c);
+  assert.equal((await objects()).length, 0);
+  await as(a);
+  assert.equal((await objects())[0].name, path);
+  await as(b);
+  for (let n = 0; n < 10; n++) await send();
+  await assert.rejects(send(), /Slow down/);
   await run("select close_room($1,false)", [room]);
+  assert.equal((await objects()).length, 0);
   await assert.rejects(send(), /unavailable/);
   await as(a);
   assert.equal((await inbox()).length, 0);
@@ -98,7 +117,7 @@ try {
   assert(!(await deck()).includes(a));
   await assert.rejects(swipe(a, "right"), /unavailable/);
   console.log(
-    "Campus restriction, RLS, deck, requests, receipts, matches and closures passed.",
+    "Campus restriction, RLS, deck, requests, receipts, image policies, send limits, matches and closures passed.",
   );
 } catch (error) {
   console.error(error.message, error.detail, error.where, error.position);
