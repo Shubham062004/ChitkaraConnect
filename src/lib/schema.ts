@@ -22,10 +22,11 @@ export const interests =
   "Music Gaming Coding Fitness Travel Reading Movies Photography Art Sports Cooking Dance Anime Fashion Entrepreneurship".split(
     " ",
   );
+export const campusEmailMessage = "Use your Chitkara email";
 export const campus = z
   .string()
   .trim()
-  .regex(/^[^@\s]+@chitkara\.edu\.in$/i, "Use your @chitkara.edu.in email.")
+  .regex(/^[^@\s]+@chitkara\.edu\.in$/i, campusEmailMessage)
   .toLowerCase();
 export const credentials = z.object({
   email: campus,
@@ -74,7 +75,7 @@ export const configured = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
 export const setup =
-  "Connect Supabase in .env.local and restart the app to continue.";
+  "Account access is temporarily unavailable. Please contact the site owner.";
 export function avatar(path: string) {
   return (
     process.env.NEXT_PUBLIC_SUPABASE_URL +

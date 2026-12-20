@@ -24,7 +24,9 @@ export async function signUp(
     case "email_exists":
       return "This email is already registered. Log in with your existing account.";
     case "email_address_invalid":
-      return "Check your @chitkara.edu.in email address.";
+      return "Use your Chitkara email";
+    case "over_email_send_rate_limit":
+      return "The project has reached its email sending limit. Ask the site owner to turn off signup email confirmation.";
     case "weak_password":
       return "Choose a stronger password with at least 8 characters.";
     case "signup_disabled":

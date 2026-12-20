@@ -5,6 +5,11 @@ import { credentials, profileFields } from "../src/lib/schema.ts";
 
 const input = { email: "Student@CHITKARA.EDU.IN", password: "test-only" };
 assert.equal(credentials.parse(input).email, "student@chitkara.edu.in");
+const offCampus = credentials.safeParse({
+  ...input,
+  email: "name@example.com",
+});
+assert.equal(offCampus.error.issues[0].message, "Use your Chitkara email");
 for (const email of [
   "name@example.com",
   "name@chitkara.edu.in.example",
@@ -37,6 +42,16 @@ for (const code of ["email_exists", "user_already_exists"]) {
   assert.match(await signUp(auth, input), /already registered.*log in/i);
 }
 assert.match(loginError({ code: "invalid_credentials" }), /password/);
+response = {
+  data: {},
+  error: { code: "over_email_send_rate_limit", status: 429 },
+};
+assert.match(await signUp(auth, input), /email sending limit/);
+response = {
+  data: {},
+  error: { code: "over_request_rate_limit", status: 429 },
+};
+assert.match(await signUp(auth, input), /Too many signup attempts/);
 
 for (const path of [
   "/",
