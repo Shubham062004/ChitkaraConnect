@@ -46,14 +46,16 @@ for (const [i, name] of names.entries()) {
     if (upload.error) throw upload.error;
     const result = await db
       .from("profiles")
-      .insert({
-        id,
+      .update({
         name,
         age: 18 + (i % 9),
         avatar,
         course: ["B.E. CSE", "BCA", "MBA", "B.Des", "MCA", "B.Pharm"][i % 6],
         hobbies: [0, 3, 8].map((n) => hobbies[(i + n) % 15]),
-      });
+      })
+      .eq("id", id)
+      .select("id")
+      .single();
     if (result.error) {
       await db.storage.from("avatars").remove([avatar]);
       throw result.error;

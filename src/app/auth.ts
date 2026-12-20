@@ -66,7 +66,7 @@ export async function save(input: unknown, signup?: unknown, resume = false) {
     .maybeSingle();
   if (lookupError) return "Unable to load your profile. Reload to try again.";
   // A returning member may have logged in from the signup form.
-  if (signup && old) return;
+  if (signup && old?.avatar) return;
   let path = old?.avatar;
   const bucket = db.storage.from("avatars");
   if (image) {

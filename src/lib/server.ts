@@ -39,7 +39,10 @@ export const account = cache(async () => {
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error("Could not load your profile.");
-  return { email: user.email!, profile: data ? person.parse(data) : null };
+  return {
+    email: user.email!,
+    profile: data?.onboarding_complete ? person.parse(data) : null,
+  };
 });
 export async function current() {
   const user = await account();

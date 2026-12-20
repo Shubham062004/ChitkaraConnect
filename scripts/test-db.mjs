@@ -34,9 +34,30 @@ try {
     /chitkara/,
   );
   await run("insert into auth.users values($1,'demo@chitkara.edu.in')", [a]);
+  assert.deepEqual(
+    await run(
+      "select email, name, onboarding_complete from profiles where id=$1",
+      [a],
+    ),
+    [{ email: "demo@chitkara.edu.in", name: null, onboarding_complete: false }],
+  );
+  await assert.rejects(
+    run(
+      "update auth.users set email='demo@chitkara.edu.in.example' where id=$1",
+      [a],
+    ),
+    /chitkara/,
+  );
+  await run("update auth.users set email='New@CHITKARA.EDU.IN' where id=$1", [
+    a,
+  ]);
+  assert.equal(
+    (await run("select email from profiles where id=$1", [a]))[0].email,
+    "New@CHITKARA.EDU.IN",
+  );
   await run("set role service_role");
   await run(
-    "insert into profiles values($1,'Test',18,array['Coding'],'BCA',$2)",
+    "update profiles set name='Test',age=18,hobbies=array['Coding'],course='BCA',avatar=$2 where id=$1",
     [a, a + "/" + uid() + ".jpg"],
   );
   await run("reset role");
@@ -49,12 +70,50 @@ try {
     const path = id + "/" + uid() + ".jpg";
     await as(id);
     await run("set role authenticated");
+    assert.deepEqual(await run("select * from deck($1,'{}')", [round]), []);
+    await assert.rejects(
+      run("insert into campus_groups(name) values ('Early')"),
+      /row-level security/,
+    );
+    await assert.rejects(
+      run("insert into storage.objects values('avatars',$1)", [
+        uid() + "/" + uid() + ".jpg",
+      ]),
+      /row-level security/,
+    );
+    await assert.rejects(
+      run("select save_profile('Test',20,array['Coding'],'MBA',$1)", [path]),
+      /row-level security/,
+    );
     await run("insert into storage.objects values('avatars',$1)", [path]);
+    await assert.rejects(
+      run("select save_profile('Test',15,array['Coding'],'MBA',$1)", [path]),
+      /check constraint/,
+    );
+    await assert.rejects(
+      run("select save_profile('Test',20,array[]::text[],'MBA',$1)", [path]),
+      /check constraint/,
+    );
     await run("select save_profile('Testing',20,array['Coding'],'BCA',$1)", [
       path,
     ]);
+    assert.deepEqual(await run("select id,onboarding_complete from profiles"), [
+      { id, onboarding_complete: true },
+    ]);
+    await assert.rejects(
+      run("update profiles set email='fake@chitkara.edu.in'"),
+      /permission denied/,
+    );
+    assert.deepEqual(
+      await run("update profiles set age=22 where id<>$1 returning id", [id]),
+      [],
+    );
     await run("reset role");
   }
+  const pending = uid();
+  await run("insert into auth.users values($1,'pending@chitkara.edu.in')", [
+    pending,
+  ]);
   await run("set role authenticated");
   await as(a);
   const groupList = () => run("select * from group_directory");
@@ -63,6 +122,10 @@ try {
   );
   const join = () =>
     run("insert into group_members(group_id) values ($1)", [group]);
+  await as(pending);
+  await assert.rejects(join(), /row-level security/);
+  assert.deepEqual(await groupList(), []);
+  await as(a);
   assert.equal(
     (await run("select to_regclass('public.group_messages') as chat"))[0].chat,
     null,
@@ -124,12 +187,20 @@ try {
   const swipe = async (id, direction) =>
     (await run("select swipe($1,$2,$3) x", [id, direction, round]))[0].x;
   assert.deepEqual((await deck()).sort(), [b, c].sort());
+  assert.ok(
+    (await run("select * from deck($1,'{}')", [round])).every(
+      (p) => !("email" in p),
+    ),
+  );
+  await assert.rejects(swipe(pending, "right"), /unavailable/);
   await swipe(c, "left");
   const { room } = await swipe(b, "right");
   assert.deepEqual(await deck(), []);
   assert.deepEqual(await deck(uid()), [c]);
   const inbox = () => run("select * from inbox()");
   assert.equal((await inbox())[0].person.id, b);
+  assert.ok(!("email" in (await inbox())[0].person));
+  assert.deepEqual(await run("select id from profiles where id=$1", [b]), []);
   await as(b);
   assert.equal((await inbox()).length, 0);
   const send = (id = uid()) =>
