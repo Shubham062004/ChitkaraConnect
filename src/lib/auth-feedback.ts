@@ -2,11 +2,36 @@ import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
 
 type AuthFailure = Pick<AuthError, "code" | "status">;
 
-const pending =
-  "Check your inbox and spam folder for the confirmation email. Open its link, then come back here and log in to finish your profile.";
+const unavailable =
+  "Instant signup is unavailable. Existing members can still log in.";
+
+// V1 only supports immediate sessions. Don't call signUp if the hosted
+// project's settings would send an email or leave a new account pending.
+export async function instantSignupEnabled() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const apikey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !apikey) return false;
+  try {
+    const response = await fetch(new URL("/auth/v1/settings", url), {
+      headers: { apikey },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const settings = await response.json();
+    return (
+      settings.mailer_autoconfirm === true &&
+      settings.external?.email === true &&
+      !settings.disable_signup
+    );
+  } catch {
+    return false;
+  }
+}
 
 export function loginError(error: AuthFailure) {
-  if (error.code === "email_not_confirmed") return pending;
+  if (error.code === "email_not_confirmed")
+    return "This account is inactive. Please contact the site owner.";
   if (error.status === 429)
     return "Too many login attempts. Wait a few minutes before trying again.";
   if (error.code === "invalid_credentials")
@@ -14,19 +39,19 @@ export function loginError(error: AuthFailure) {
   return "Login is temporarily unavailable. Try again in a few minutes.";
 }
 
-// Keep the user's form in place while Auth has an account but no session.
-// Retrying with a password must never trigger another signup email.
+// A duplicate account can finish a profile using its existing password.
 export async function startProfile(
   auth: Pick<SupabaseClient["auth"], "signUp" | "signInWithPassword">,
   credentials: { email: string; password: string },
   resume: boolean,
 ) {
+  if (!resume && !(await instantSignupEnabled()))
+    return { resume: true, message: unavailable };
   const { data, error } = resume
     ? await auth.signInWithPassword(credentials)
     : await auth.signUp(credentials);
   if (!error && data.session) return;
-  if (!error || error.code === "email_not_confirmed")
-    return { resume: true, message: pending };
+  if (!error) return unavailable;
   if (resume) return { resume: true, message: loginError(error) };
   switch (error.code) {
     case "user_already_exists":
@@ -35,16 +60,8 @@ export async function startProfile(
         resume: true,
         message: "Log in with your existing account to continue.",
       };
-    case "over_email_send_rate_limit":
-      return {
-        resume: true,
-        message:
-          "Too many email requests. Use the latest confirmation link if one arrived, then log in. Otherwise wait before retrying signup.",
-      };
     case "email_address_invalid":
       return "Supabase rejected this address. Check the spelling of your full @chitkara.edu.in email.";
-    case "email_address_not_authorized":
-      return "Email delivery to this address is disabled. The site owner needs to check Supabase email settings.";
     case "weak_password":
       return "Choose a stronger password with at least 8 characters.";
     case "signup_disabled":
