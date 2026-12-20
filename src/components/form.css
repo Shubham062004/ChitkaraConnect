@@ -1,0 +1,8 @@
+.account{padding:calc(var(--top) + 24px) 6% calc(var(--bottom) + 24px);background:radial-gradient(ellipse 100% 260px at top,#251840,transparent)}
+.screen .account{padding:20px 4px}
+.account h1{text-align:center;margin:38px 0 26px}
+.account form{display:grid;gap:20px;font-weight:600;font-size:14px}
+.account input:not(.sr-only,[type=range]){font-size:16px;font-weight:400;display:block;border-radius:14px;background:#191627;border:1px solid #ffffff21;padding:12px;width:100%;margin-top:6px;min-width:0}
+.account label:focus-within span{outline:2px solid var(--purple)}
+.chip{border:1px solid #ffffff26;border-radius:22px;padding:6px 13px;background:#ffffff0a;font-size:13px;font-weight:400}
+.chip[aria-pressed=true]{background:#8b5cf642;border-color:var(--purple)}

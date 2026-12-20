@@ -1,3 +1,3 @@
-export default function Loading(){
- return <div className="skeleton" role="status" aria-label="Loading"/>
+export default function Loading() {
+  return <div className="skeleton" role="status" aria-label="Loading" />;
 }
