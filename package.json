@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "icons": "node scripts/generate-icons.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
-    "test": "node scripts/test-db.mjs"
+    "test": "node --experimental-strip-types scripts/test-auth.mjs && node scripts/test-db.mjs"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",

@@ -1,5 +1,6 @@
 "use server";
 import { server } from "@/lib/server";
+import { loginError, startProfile } from "@/lib/auth-feedback";
 import {
   configured,
   credentials,
@@ -14,7 +15,7 @@ export async function login(input: unknown) {
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
   const { error } = await (await server()).auth.signInWithPassword(parsed.data);
-  if (error) return "Check your campus email and password and try again.";
+  if (error) return loginError(error);
 }
 
 export async function logout() {
@@ -23,7 +24,7 @@ export async function logout() {
   if (error) return "Unable to log out. Please retry.";
 }
 
-export async function save(input: unknown, signup?: unknown) {
+export async function save(input: unknown, signup?: unknown, resume = false) {
   if (!configured) return setup;
   const parsed = formSchema.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
@@ -50,24 +51,22 @@ export async function save(input: unknown, signup?: unknown) {
     const auth = credentials.safeParse(signup);
     if (!auth.success) return auth.error.issues[0].message;
     if (!image) return "Add a profile photo.";
-    const { data, error } = await db.auth.signUp(auth.data);
-    if (error)
-      return error.code === "user_already_exists"
-        ? "Account already exists. Log in to continue."
-        : "Could not sign up. Check your details and try again.";
-    if (!data.session)
-      return "No session received. Check the project's email confirmation setting.";
+    const problem = await startProfile(db.auth, auth.data, resume === true);
+    if (problem) return problem;
   }
   const {
     data: { user },
   } = await db.auth.getUser();
   if (!user || !campus.safeParse(user.email).success)
     return "Please log in again.";
-  const { data: old } = await db
+  const { data: old, error: lookupError } = await db
     .from("profiles")
     .select("avatar")
     .eq("id", user.id)
     .maybeSingle();
+  if (lookupError) return "Unable to load your profile. Reload to try again.";
+  // A returning member may have logged in from the signup form.
+  if (signup && old) return;
   let path = old?.avatar;
   const bucket = db.storage.from("avatars");
   if (image) {

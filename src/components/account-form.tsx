@@ -27,6 +27,7 @@ export function AccountForm({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [resume, setResume] = useState(false);
   const [photo, setPhoto] = useState<File>();
   const [chosen, setChosen] = useState(profile?.hobbies ?? []);
   const [custom, setCustom] = useState("");
@@ -99,9 +100,13 @@ export function AccountForm({
           try {
             const problem = signin
               ? await login(auth.data)
-              : await save(values.data, email ? undefined : auth.data);
+              : await save(values.data, email ? undefined : auth.data, resume);
             if (problem) {
-              setError(problem);
+              if (typeof problem === "string") setError(problem);
+              else {
+                setResume(problem.resume);
+                setError(problem.message);
+              }
               setBusy(false);
               return;
             }
@@ -221,6 +226,10 @@ export function AccountForm({
             autoComplete="email"
             required
             defaultValue={email}
+            onChange={() => {
+              setResume(false);
+              setError("");
+            }}
             readOnly={!!email}
             placeholder="you@chitkara.edu.in"
           />
@@ -235,7 +244,9 @@ export function AccountForm({
               minLength={8}
               maxLength={128}
               placeholder="At least 8 characters"
-              autoComplete={signin ? "current-password" : "new-password"}
+              autoComplete={
+                signin || resume ? "current-password" : "new-password"
+              }
             />
           </label>
         )}
@@ -243,12 +254,26 @@ export function AccountForm({
         <button className="primary" disabled={busy}>
           {busy
             ? "Please wait…"
-            : signin
-              ? "Log in"
-              : edit || email
-                ? "Save profile"
-                : "Create account"}
+            : resume
+              ? "Log in and continue"
+              : signin
+                ? "Log in"
+                : edit || email
+                  ? "Save profile"
+                  : "Create account"}
         </button>
+        {resume && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setResume(false);
+              setError("");
+            }}
+          >
+            Back to signup
+          </button>
+        )}
       </form>
       {!email && (
         <Link
