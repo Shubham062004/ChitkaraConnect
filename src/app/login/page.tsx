@@ -1,4 +1,4 @@
-import { AccountForm } from "@/components/account-form";
+import { AuthForm } from "@/components/auth-form";
 export default function Login() {
-  return <AccountForm mode="login" />;
+  return <AuthForm mode="login" />;
 }

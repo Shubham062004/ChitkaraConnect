@@ -1,66 +1,83 @@
 import assert from "node:assert/strict";
-import { loginError, startProfile } from "../src/lib/auth-feedback.ts";
+import { loginError, signUp } from "../src/lib/auth-feedback.ts";
+import { routeFor } from "../src/lib/access.ts";
+import { credentials, profileFields } from "../src/lib/schema.ts";
 
-// Never contact the real project or send mail from this test.
-process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.invalid";
-process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test";
-let immediate = false;
-globalThis.fetch = async (url, options) => {
-  assert.equal(url.href, "https://test.invalid/auth/v1/settings");
-  assert.equal(options.cache, "no-store");
-  return Response.json({
-    mailer_autoconfirm: immediate,
-    external: { email: true },
-    disable_signup: false,
-  });
-};
-const credentials = { email: "test@example.invalid", password: "test-only" };
-const calls = [];
+const input = { email: "Student@CHITKARA.EDU.IN", password: "test-only" };
+assert.equal(credentials.parse(input).email, "student@chitkara.edu.in");
+for (const email of [
+  "name@example.com",
+  "name@chitkara.edu.in.example",
+  "@chitkara.edu.in",
+  "a b@chitkara.edu.in",
+  "a@b@chitkara.edu.in",
+])
+  assert.equal(credentials.safeParse({ ...input, email }).success, false);
+assert.equal(
+  credentials.safeParse({ ...input, password: "short" }).success,
+  false,
+);
+
 let response;
 const auth = {
-  async signUp(input) {
-    assert.deepEqual(input, credentials);
-    calls.push("signup");
-    return response;
-  },
-  async signInWithPassword(input) {
-    assert.deepEqual(input, credentials);
-    calls.push("login");
+  async signUp(values) {
+    assert.deepEqual(values, input);
     return response;
   },
 };
-
-const disabled = await startProfile(auth, credentials, false);
-assert.equal(disabled.resume, true);
-assert.deepEqual(calls, []);
-assert.doesNotMatch(disabled.message, /inbox|spam|confirmation|link/i);
-
 response = { data: { session: {} }, error: null };
-assert.equal(await startProfile(auth, credentials, true), undefined);
-assert.deepEqual(calls, ["login"]);
-immediate = true;
-assert.equal(await startProfile(auth, credentials, false), undefined);
-assert.deepEqual(calls, ["login", "signup"]);
-
+assert.equal(await signUp(auth, input), undefined);
 response = { data: { session: null }, error: null };
-assert.match(await startProfile(auth, credentials, false), /unavailable/);
-assert.doesNotMatch(
-  loginError({ code: "email_not_confirmed" }),
-  /inbox|spam|confirmation|link/i,
+assert.equal(
+  await signUp(auth, input),
+  "Email confirmation is still enabled in Supabase. Turn off Authentication > Sign In / Providers > Email > Confirm email.",
 );
-
 for (const code of ["email_exists", "user_already_exists"]) {
   response = { data: {}, error: { code } };
-  const result = await startProfile(auth, credentials, false);
-  assert.equal(result.resume, true);
-  assert.match(result.message, /log in/i);
+  assert.match(await signUp(auth, input), /already registered.*log in/i);
 }
-response = { data: {}, error: { code: "email_address_invalid" } };
-assert.match(
-  await startProfile(auth, credentials, false),
-  /rejected this address/,
-);
 assert.match(loginError({ code: "invalid_credentials" }), /password/);
+
+for (const path of [
+  "/",
+  "/login",
+  "/signup",
+  "/onboarding",
+  "/discover",
+  "/groups",
+  "/groups/123",
+  "/chats",
+  "/chats/123",
+  "/profile",
+  "/profile/edit",
+  "/matches",
+]) {
+  const entry = ["/login", "/signup"].includes(path);
+  assert.equal(routeFor(path, "guest"), entry ? null : "/login");
+  assert.equal(
+    routeFor(path, "incomplete"),
+    path === "/onboarding" ? null : "/onboarding",
+  );
+  assert.equal(
+    routeFor(path, "complete"),
+    entry || path === "/" || path === "/onboarding" ? "/discover" : null,
+  );
+}
+const fields = { age: 16, name: "Student", hobbies: ["Art"], course: "BCA" };
+for (const age of [16, 60])
+  assert.ok(profileFields.safeParse({ ...fields, age }).success);
+for (const change of [
+  { name: " " },
+  { age: 15 },
+  { age: 61 },
+  { hobbies: [] },
+  { hobbies: ["a", "b", "c", "d", "e", "f"] },
+  { course: "Other" },
+])
+  assert.equal(
+    profileFields.safeParse({ ...fields, ...change }).success,
+    false,
+  );
 console.log(
-  "Instant signup, no-email guard and existing account login passed.",
+  "Campus credentials, instant signup, login errors, route protection and onboarding validation passed.",
 );

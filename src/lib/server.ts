@@ -47,6 +47,6 @@ export const account = cache(async () => {
 export async function current() {
   const user = await account();
   if (!user) redirect("/login");
-  if (!user.profile) redirect("/signup");
+  if (!user.profile) redirect("/onboarding");
   return { ...user, profile: user.profile };
 }

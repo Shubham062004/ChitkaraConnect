@@ -1,6 +1,6 @@
 "use server";
 import { server } from "@/lib/server";
-import { loginError, startProfile } from "@/lib/auth-feedback";
+import { loginError, signUp } from "@/lib/auth-feedback";
 import {
   configured,
   credentials,
@@ -14,8 +14,28 @@ export async function login(input: unknown) {
   if (!configured) return setup;
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
-  const { error } = await (await server()).auth.signInWithPassword(parsed.data);
+
+  const db = await server();
+  const { data, error } = await db.auth.signInWithPassword(parsed.data);
   if (error) return loginError(error);
+  const { data: profile, error: lookupError } = await db
+    .from("profiles")
+    .select("onboarding_complete")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  if (lookupError) return "Could not load your profile. Reload to try again.";
+  return {
+    destination: profile?.onboarding_complete ? "/discover" : "/onboarding",
+  };
+}
+
+export async function signup(input: unknown) {
+  if (!configured) return setup;
+  const parsed = credentials.safeParse(input);
+  if (!parsed.success) return parsed.error.issues[0].message;
+  const problem = await signUp((await server()).auth, parsed.data);
+  if (problem) return problem;
+  return { destination: "/onboarding" };
 }
 
 export async function logout() {
@@ -24,11 +44,23 @@ export async function logout() {
   if (error) return "Unable to log out. Please retry.";
 }
 
-export async function save(input: unknown, signup?: unknown, resume = false) {
+export async function save(input: unknown) {
   if (!configured) return setup;
   const parsed = formSchema.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
   const { photo, name, age, hobbies, course } = parsed.data;
+  const db = await server();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user || !campus.safeParse(user.email).success)
+    return "Please log in again.";
+  const { data: old, error: lookupError } = await db
+    .from("profiles")
+    .select("avatar")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (lookupError) return "Unable to load your profile. Reload to try again.";
   let image: Buffer | undefined;
   if (photo) {
     try {
@@ -46,27 +78,6 @@ export async function save(input: unknown, signup?: unknown, resume = false) {
       return "Choose a different photo.";
     }
   }
-  const db = await server();
-  if (signup) {
-    const auth = credentials.safeParse(signup);
-    if (!auth.success) return auth.error.issues[0].message;
-    if (!image) return "Add a profile photo.";
-    const problem = await startProfile(db.auth, auth.data, resume === true);
-    if (problem) return problem;
-  }
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user || !campus.safeParse(user.email).success)
-    return "Please log in again.";
-  const { data: old, error: lookupError } = await db
-    .from("profiles")
-    .select("avatar")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (lookupError) return "Unable to load your profile. Reload to try again.";
-  // A returning member may have logged in from the signup form.
-  if (signup && old?.avatar) return;
   let path = old?.avatar;
   const bucket = db.storage.from("avatars");
   if (image) {

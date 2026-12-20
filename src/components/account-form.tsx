@@ -2,11 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
-import { login, save } from "@/app/auth";
+import { save } from "@/app/auth";
 import {
   avatar,
   courses,
-  credentials,
   formSchema,
   hobby,
   interests,
@@ -21,13 +20,13 @@ export function AccountForm({
   profile,
   email,
 }: {
-  mode: "login" | "signup" | "edit";
+  mode: "onboarding" | "edit";
   profile?: Person;
   email?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [resume, setResume] = useState(false);
+
   const [photo, setPhoto] = useState<File>();
   const [chosen, setChosen] = useState(profile?.hobbies ?? []);
   const [custom, setCustom] = useState("");
@@ -38,8 +37,7 @@ export function AccountForm({
         : "Other"
       : "",
   );
-  const signin = mode === "login",
-    edit = mode === "edit";
+  const edit = mode === "edit";
   function add() {
     const parsed = hobby.safeParse(custom);
     if (
@@ -54,33 +52,27 @@ export function AccountForm({
     setCustom("");
     setError("");
   }
-  const title = signin
-    ? "Welcome back"
-    : edit
-      ? "Edit profile"
-      : email
-        ? "Finish your profile"
-        : "Create account";
+
   return (
     <div className="account">
       <header className="relative flex items-center justify-center">
-        <Link
-          href={edit ? "/profile" : "/"}
-          className="icon absolute left-0"
-          aria-label="Back"
-        >
-          <ArrowLeft />
-        </Link>
+        {edit && (
+          <Link
+            href="/profile"
+            className="icon absolute left-0"
+            aria-label="Back"
+          >
+            <ArrowLeft />
+          </Link>
+        )}
         <Logo />
       </header>
-      <h1>{title}</h1>
+      <h1>{edit ? "Edit profile" : "Set up your profile"}</h1>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           const fields = new FormData(e.currentTarget);
-          const auth = credentials.safeParse(Object.fromEntries(fields));
-          if (!email && !auth.success)
-            return setError(auth.error.issues[0].message);
           const values = formSchema.safeParse({
             photo,
             name: fields.get("name"),
@@ -88,25 +80,17 @@ export function AccountForm({
             hobbies: chosen,
             course: course === "Other" ? fields.get("other") : course,
           });
-          if (!signin) {
-            if (!photo && !profile) return setError("Add a profile photo.");
-            if (!courses.includes(course))
-              return setError("Select a listed course or choose Other.");
-            if (!values.success)
-              return setError(values.error.issues[0].message);
-          }
+
+          if (!photo && !profile) return setError("Add a profile photo.");
+          if (!courses.includes(course))
+            return setError("Select a listed course or choose Other.");
+          if (!values.success) return setError(values.error.issues[0].message);
           setError("");
           setBusy(true);
           try {
-            const problem = signin
-              ? await login(auth.data)
-              : await save(values.data, email ? undefined : auth.data, resume);
+            const problem = await save(values.data);
             if (problem) {
-              if (typeof problem === "string") setError(problem);
-              else {
-                setResume(problem.resume);
-                setError(problem.message);
-              }
+              setError(problem);
               setBusy(false);
               return;
             }
@@ -117,172 +101,114 @@ export function AccountForm({
           }
         }}
       >
-        {!signin && (
-          <>
-            <Crop src={profile && avatar(profile.avatar)} onChange={setPhoto} />
-            <div className="flex gap-3">
-              <label className="flex-1 min-w-0">
-                Full name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  required
-                  maxLength={80}
-                  defaultValue={profile?.name}
-                />
-              </label>
-              <label className="w-20">
-                Age
-                <input
-                  name="age"
-                  type="number"
-                  inputMode="numeric"
-                  min={16}
-                  max={60}
-                  required
-                  defaultValue={profile?.age}
-                />
-              </label>
-            </div>
-            <label>
-              Course
-              <input
-                list="courses"
-                required
-                value={course}
-                placeholder="Search or select Other"
-                onChange={(e) => setCourse(e.target.value)}
-              />
-            </label>
-            <datalist id="courses">
-              {courses.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-            {course === "Other" && (
-              <label>
-                Course name
-                <input
-                  name="other"
-                  maxLength={80}
-                  required
-                  defaultValue={profile?.course}
-                />
-              </label>
-            )}
-            <fieldset>
-              <legend>Hobbies · {chosen.length}/5</legend>
-              <div className="flex flex-wrap gap-2 my-2">
-                {Array.from(new Set([...interests, ...chosen])).map((h) => (
-                  <button
-                    key={h}
-                    className="chip"
-                    type="button"
-                    aria-pressed={chosen.includes(h)}
-                    disabled={chosen.length === 5 && !chosen.includes(h)}
-                    onClick={() =>
-                      setChosen(
-                        chosen.includes(h)
-                          ? chosen.filter((v) => v !== h)
-                          : [...chosen, h],
-                      )
-                    }
-                  >
-                    {h}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  aria-label="Custom hobby"
-                  placeholder="Add your own"
-                  value={custom}
-                  maxLength={24}
-                  onChange={(e) => setCustom(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      add();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="icon bg-violet-500/25"
-                  onClick={add}
-                  aria-label="Add hobby"
-                >
-                  <Plus />
-                </button>
-              </div>
-            </fieldset>
-          </>
-        )}
+        <Crop src={profile && avatar(profile.avatar)} onChange={setPhoto} />
+        <div className="flex gap-3">
+          <label className="flex-1 min-w-0">
+            Full name
+            <input
+              name="name"
+              autoComplete="name"
+              required
+              maxLength={80}
+              defaultValue={profile?.name}
+            />
+          </label>
+          <label className="w-20">
+            Age
+            <input
+              name="age"
+              type="number"
+              inputMode="numeric"
+              min={16}
+              max={60}
+              required
+              defaultValue={profile?.age}
+            />
+          </label>
+        </div>
         <label>
-          University email
+          Course
           <input
-            name="email"
-            type="email"
-            autoComplete="email"
+            list="courses"
             required
-            defaultValue={email}
-            onChange={() => {
-              setResume(false);
-              setError("");
-            }}
-            readOnly={!!email}
-            placeholder="you@chitkara.edu.in"
+            value={course}
+            placeholder="Search or select Other"
+            onChange={(e) => setCourse(e.target.value)}
           />
         </label>
-        {!email && (
+        <datalist id="courses">
+          {courses.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        {course === "Other" && (
           <label>
-            Password
+            Course name
             <input
-              name="password"
+              name="other"
+              maxLength={80}
               required
-              type="password"
-              minLength={8}
-              maxLength={128}
-              placeholder="At least 8 characters"
-              autoComplete={
-                signin || resume ? "current-password" : "new-password"
-              }
+              defaultValue={profile?.course}
             />
+          </label>
+        )}
+        <fieldset>
+          <legend>Hobbies · {chosen.length}/5</legend>
+          <div className="flex flex-wrap gap-2 my-2">
+            {Array.from(new Set([...interests, ...chosen])).map((h) => (
+              <button
+                key={h}
+                className="chip"
+                type="button"
+                aria-pressed={chosen.includes(h)}
+                disabled={chosen.length === 5 && !chosen.includes(h)}
+                onClick={() =>
+                  setChosen(
+                    chosen.includes(h)
+                      ? chosen.filter((v) => v !== h)
+                      : [...chosen, h],
+                  )
+                }
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              aria-label="Custom hobby"
+              placeholder="Add your own"
+              value={custom}
+              maxLength={24}
+              onChange={(e) => setCustom(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="icon bg-violet-500/25"
+              onClick={add}
+              aria-label="Add hobby"
+            >
+              <Plus />
+            </button>
+          </div>
+        </fieldset>
+        {edit && (
+          <label>
+            University email
+            <input type="email" value={email} readOnly />
           </label>
         )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
-          {busy
-            ? "Please wait…"
-            : resume
-              ? "Log in and continue"
-              : signin
-                ? "Log in"
-                : edit || email
-                  ? "Save profile"
-                  : "Create account"}
+          {busy ? "Saving..." : edit ? "Save profile" : "Continue to Discover"}
         </button>
-        {resume && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setResume(false);
-              setError("");
-            }}
-          >
-            Back to signup
-          </button>
-        )}
       </form>
-      {!email && (
-        <Link
-          className="flex min-h-12 items-center justify-center text-sm text-purple-300 mt-3"
-          href={signin ? "/signup" : "/login"}
-        >
-          {signin ? "Create an account" : "Already registered? Log in"}
-        </Link>
-      )}
     </div>
   );
 }

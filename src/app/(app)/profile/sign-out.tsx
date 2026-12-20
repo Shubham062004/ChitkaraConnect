@@ -13,7 +13,7 @@ export function SignOut() {
         setBusy(true);
         try {
           if (!(await logout())) {
-            window.location.replace("/");
+            window.location.replace("/login");
             return;
           }
         } catch {}
