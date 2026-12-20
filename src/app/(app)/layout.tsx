@@ -1,16 +1,19 @@
+import { LiveInbox } from "@/components/live";
+import { current, server } from "@/lib/server";
+import { inboxSchema } from "@/lib/inbox";
 export const dynamic = "force-dynamic";
-import { Navigation } from "@/components/navigation";
-import { current } from "@/lib/server";
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  await current();
+  const { profile } = await current();
+  const { data } = await (await server()).rpc("inbox");
   return (
     <div className="shell">
-      <main className="screen">{children}</main>
-      <Navigation />
+      <LiveInbox me={profile} initial={inboxSchema.parse(data ?? [])}>
+        <main className="screen">{children}</main>
+      </LiveInbox>
     </div>
   );
 }
