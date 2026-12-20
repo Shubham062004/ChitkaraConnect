@@ -42,3 +42,59 @@
   background: #8b5cf642;
   border-color: var(--purple);
 }
+.login-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.login-scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: clamp(235px, 37dvh, 345px);
+}
+.login-scene img {
+  object-fit: cover;
+  object-position: 50% 38%;
+}
+.login-scene::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(180deg, #0d0b18df, #0d0b1822 45%, var(--bg));
+}
+.login-panel {
+  margin: clamp(92px, 17dvh, 170px) auto 0;
+  padding: 24px 20px 12px;
+  max-width: 400px;
+  border: 1px solid #ffffff24;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #251c3a, #171425 68%);
+  box-shadow: 0 18px 55px #0005;
+}
+.login-panel h1 {
+  margin: 0 0 24px;
+  text-align: left;
+  font-size: clamp(27px, 8vw, 36px);
+}
+.login-password {
+  position: relative;
+}
+.login-password input {
+  padding-inline-end: 56px !important;
+}
+.login-password button {
+  position: absolute;
+  inset: 50% 4px auto auto;
+  transform: translateY(-50%);
+  color: #c6b9e9;
+}
+.login-signup {
+  display: grid;
+  min-height: 48px;
+  margin-top: 10px;
+  place-items: center;
+  color: #d3baff;
+  font-size: 14px;
+}

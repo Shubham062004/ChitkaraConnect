@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { login } from "@/app/auth";
@@ -13,7 +14,16 @@ export function LoginForm() {
   const [emailError, setEmailError] = useState("");
   const [error, setError] = useState("");
   return (
-    <main className="account">
+    <main className="account login-page">
+      <div className="login-scene" aria-hidden="true">
+        <Image
+          src="/campus.webp"
+          alt=""
+          fill
+          sizes="(max-width: 480px) 100vw, 480px"
+          preload
+        />
+      </div>
       <header className="relative flex items-center justify-center">
         <Link
           href="/"
@@ -24,56 +34,61 @@ export function LoginForm() {
         </Link>
         <Logo />
       </header>
-      <h1>Welcome back</h1>
-      <form
-        method="post"
-        noValidate
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (busy) return;
-          setError("");
-          setEmailError("");
-          const input = credentials.safeParse(
-            Object.fromEntries(new FormData(e.currentTarget)),
-          );
-          if (!input.success) {
-            const issue = input.error.issues[0];
-            if (issue.path[0] === "email") setEmailError(issue.message);
-            else setError(issue.message);
-            return;
-          }
-          setBusy(true);
-          try {
-            const result = await login(input.data);
-            if (typeof result === "string") {
-              setError(result);
-              setBusy(false);
+      <section className="login-panel" aria-labelledby="login-heading">
+        <h1 id="login-heading">Welcome back</h1>
+        <form
+          method="post"
+          noValidate
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            setError("");
+            setEmailError("");
+            const input = credentials.safeParse(
+              Object.fromEntries(new FormData(e.currentTarget)),
+            );
+            if (!input.success) {
+              const issue = input.error.issues[0];
+              if (issue.path[0] === "email") setEmailError(issue.message);
+              else setError(issue.message);
               return;
             }
-            window.location.replace(result.destination);
-          } catch {
-            setError("Connection failed. Try again.");
-            setBusy(false);
-          }
-        }}
-      >
-        <CredentialsFields
-          signin
-          emailError={emailError}
-          setEmailError={setEmailError}
-          clearError={() => setError("")}
-        />{" "}
-        {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>
-          {busy ? "Please wait…" : "Log in"}
-        </button>
-      </form>
-      <Link
-        className="flex min-h-12 items-center justify-center text-sm text-purple-300 mt-3"
-        href="/signup"
-      >
-        Create an account
-      </Link>
+            setBusy(true);
+            try {
+              const result = await login(input.data);
+              if (typeof result === "string") {
+                setError(result);
+                setBusy(false);
+                return;
+              }
+              window.location.replace(result.destination);
+            } catch {
+              setError("Connection failed. Try again.");
+              setBusy(false);
+            }
+          }}
+        >
+          <CredentialsFields
+            signin
+            emailError={emailError}
+            setEmailError={setEmailError}
+            clearError={() => setError("")}
+          />
+          {error && <p role="alert">{error}</p>}
+          <button className="primary" disabled={busy}>
+            {busy ? (
+              "Logging in…"
+            ) : (
+              <>
+                Log in <ArrowRight size={18} aria-hidden />
+              </>
+            )}
+          </button>
+        </form>
+        <Link className="login-signup" href="/signup">
+          Create an account
+        </Link>
+      </section>
     </main>
   );
 }
@@ -89,9 +104,10 @@ export function CredentialsFields({
   setEmailError: (message: string) => void;
   clearError: () => void;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordId = signin ? "login-password" : "signup-password";
   return (
     <>
-      {" "}
       <div>
         <label>
           University email
@@ -122,19 +138,36 @@ export function CredentialsFields({
           </p>
         )}
       </div>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          maxLength={128}
-          placeholder={signin ? "Your password" : "At least 8 characters"}
-          autoComplete={signin ? "current-password" : "new-password"}
-          onChange={() => clearError()}
-        />
-      </label>
+      <div>
+        <label htmlFor={passwordId}>Password</label>
+        <div className={signin ? "login-password" : undefined}>
+          <input
+            id={passwordId}
+            name="password"
+            type={showPassword ? "text" : "password"}
+            required
+            minLength={8}
+            maxLength={128}
+            placeholder={signin ? "Your password" : "At least 8 characters"}
+            autoComplete={signin ? "current-password" : "new-password"}
+            onChange={() => clearError()}
+          />
+          {signin && (
+            <button
+              type="button"
+              className="icon"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? (
+                <EyeOff size={18} aria-hidden />
+              ) : (
+                <Eye size={18} aria-hidden />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
     </>
   );
 }
