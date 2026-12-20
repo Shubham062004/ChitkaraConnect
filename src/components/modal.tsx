@@ -19,7 +19,10 @@ export function Modal({
     <dialog
       ref={ref}
       aria-label={label}
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       className="m-auto w-[min(92vw,400px)] rounded-3xl bg-[#1a1629] p-5 text-center text-white backdrop:bg-black/75 backdrop:backdrop-blur-sm"
     >
       {children}

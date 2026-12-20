@@ -13,8 +13,10 @@ try {
  create role authenticated; create role service_role bypassrls; create role anon;
  create schema auth; create schema storage; create schema realtime;
  create table auth.users(id uuid primary key,email text,is_anonymous boolean default false);
- create function auth.uid() returns uuid language sql as $$select current_setting('app.id')::uuid$$;
- create table storage.objects(bucket_id text,name text);
+ create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null default now());
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.id',true),'')::uuid$$;
+ create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id', nullif(current_setting('app.session',true),''))$$;
+ create table storage.objects(bucket_id text,name text,owner_id text);
  create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
  create table realtime.messages(extension text);
@@ -85,7 +87,7 @@ try {
       run("select save_profile('Test',20,array['Coding'],'MBA',$1)", [path]),
       /row-level security/,
     );
-    await run("insert into storage.objects values('avatars',$1)", [path]);
+    await run("insert into storage.objects(bucket_id,name,owner_id) values('avatars',$1,$2)", [path, id]);
     await assert.rejects(
       run("select save_profile('Test',15,array['Coding'],'MBA',$1)", [path]),
       /check constraint/,
@@ -234,7 +236,7 @@ try {
   const objects = () =>
     run("select name from storage.objects where bucket_id='chat-images'");
   const upload = () =>
-    run("insert into storage.objects values('chat-images',$1)", [path]);
+    run("insert into storage.objects(bucket_id,name,owner_id) values('chat-images',$1,$2)", [path, b]);
   await as(c);
   await assert.rejects(upload(), /row-level security/);
   await as(b);
@@ -257,6 +259,37 @@ try {
   await as(c);
   assert(!(await deck()).includes(a));
   await assert.rejects(swipe(a, "right"), /unavailable/);
+  await run("reset role");
+  const oldSession = uid();
+  const newSession = uid();
+  await run("insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() - interval '1 hour')", [oldSession, b]);
+  await run("set role authenticated");
+  await as(b);
+  await run("select set_config('app.session',$1,false)", [oldSession]);
+  await run("select deactivate_my_account()");
+  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at !== null, true);
+  // Old session created before deactivation cannot reactivate.
+  await run("select reactivate_my_account()");
+  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at !== null, true);
+  // Deactivated user is hidden from deck.
+  await as(a);
+  assert.equal((await deck(uid())).includes(b), false);
+  // Fresh session created after deactivation can reactivate.
+  await run("reset role");
+  await run("insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() + interval '1 minute')", [newSession, b]);
+  await run("set role authenticated");
+  await as(b);
+  await run("select set_config('app.session',$1,false)", [newSession]);
+  await run("select reactivate_my_account()");
+  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at, null);
+  await run("reset role");
+  await run("set role service_role");
+  const owned = await run("select bucket_id,name from account_storage($1)", [b]);
+  assert.deepEqual(owned.map((row) => row.bucket_id), ["avatars", "chat-images"]);
+  await run("reset role");
+  console.log(
+    "Account deactivation, reactivation, hiding and storage lookup passed.",
+  );
   console.log(
     "Group directory, automatic membership, duplicate joins, details and counts passed.",
   );

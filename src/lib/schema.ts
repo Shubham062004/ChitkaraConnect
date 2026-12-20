@@ -70,10 +70,12 @@ export const person = profileFields.extend({
 export type Person = z.infer<typeof person>;
 export const formSchema = profileFields.extend({ photo: photo.optional() });
 export type ProfileInput = z.infer<typeof formSchema>;
-export const configured = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-);
+export function isConfigured() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  return Boolean(url && key && /^https?:\/\//.test(url));
+}
+export const configured = isConfigured();
 export const setup =
   "Account access is temporarily unavailable. Please contact the site owner.";
 export function avatar(path: string) {

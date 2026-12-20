@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { campus, configured, person } from "./schema";
+import { campus, isConfigured, person } from "./schema";
 export async function server() {
   const jar = await cookies();
   return createServerClient(
@@ -27,7 +27,7 @@ export async function server() {
 }
 
 export const account = cache(async () => {
-  if (!configured) return null;
+  if (!isConfigured()) return null;
   const db = await server();
   const {
     data: { user },
@@ -39,6 +39,7 @@ export const account = cache(async () => {
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error("Could not load your profile.");
+  if (data?.deactivated_at) return null;
   return {
     email: user.email!,
     profile: data?.onboarding_complete ? person.parse(data) : null,

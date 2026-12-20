@@ -1,6 +1,17 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -24,70 +35,105 @@ export function LoginForm() {
           preload
         />
       </div>
-      <header className="relative flex items-center justify-center">
+      <div className="login-glow" aria-hidden="true" />
+
+      <header className="login-header">
         <Link
           href="/"
-          className="icon absolute left-0"
+          className="icon login-back"
           aria-label="Back to home"
         >
-          <ArrowLeft />
+          <ArrowLeft size={20} />
         </Link>
-        <Logo />
+        <div className="login-brand">
+          <Logo />
+        </div>
       </header>
-      <section className="login-panel" aria-labelledby="login-heading">
-        <h1 id="login-heading">Welcome back</h1>
-        <form
-          method="post"
-          noValidate
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            setError("");
-            setEmailError("");
-            const input = credentials.safeParse(
-              Object.fromEntries(new FormData(e.currentTarget)),
-            );
-            if (!input.success) {
-              const issue = input.error.issues[0];
-              if (issue.path[0] === "email") setEmailError(issue.message);
-              else setError(issue.message);
-              return;
-            }
-            setBusy(true);
-            try {
-              const result = await login(input.data);
-              if (typeof result === "string") {
-                setError(result);
-                setBusy(false);
+
+      <section className="login-content" aria-labelledby="login-heading">
+        <div className="login-panel">
+          <span className="login-badge">
+            <GraduationCap size={14} aria-hidden />
+            Chitkara University only
+          </span>
+          <h1 id="login-heading">
+            Welcome back<span className="gradient">.</span>
+          </h1>
+          <p className="login-subtitle">
+            Sign in with your campus email to reconnect with your circle.
+          </p>
+
+          <form
+            method="post"
+            noValidate
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              setError("");
+              setEmailError("");
+              const input = credentials.safeParse(
+                Object.fromEntries(new FormData(e.currentTarget)),
+              );
+              if (!input.success) {
+                const issue = input.error.issues[0];
+                if (issue.path[0] === "email") setEmailError(issue.message);
+                else setError(issue.message);
                 return;
               }
-              window.location.replace(result.destination);
-            } catch {
-              setError("Connection failed. Try again.");
-              setBusy(false);
-            }
-          }}
-        >
-          <CredentialsFields
-            signin
-            emailError={emailError}
-            setEmailError={setEmailError}
-            clearError={() => setError("")}
-          />
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
-            {busy ? (
-              "Logging in…"
-            ) : (
-              <>
-                Log in <ArrowRight size={18} aria-hidden />
-              </>
+              setBusy(true);
+              try {
+                const result = await login(input.data);
+                if (typeof result === "string") {
+                  setError(result);
+                  setBusy(false);
+                  return;
+                }
+                window.location.replace(result.destination);
+              } catch {
+                setError("Connection failed. Try again.");
+                setBusy(false);
+              }
+            }}
+          >
+            <CredentialsFields
+              signin
+              emailError={emailError}
+              setEmailError={setEmailError}
+              clearError={() => setError("")}
+            />
+            {error && (
+              <p role="alert" className="login-alert">
+                <AlertCircle size={16} aria-hidden />
+                <span>{error}</span>
+              </p>
             )}
-          </button>
-        </form>
-        <Link className="login-signup" href="/signup">
-          Create an account
-        </Link>
+            <button className="primary login-submit" disabled={busy}>
+              {busy ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" aria-hidden />
+                  Logging in…
+                </>
+              ) : (
+                <>
+                  Log in <ArrowRight size={18} aria-hidden />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="login-divider" aria-hidden="true">
+            <span>New to ChitConnect?</span>
+          </div>
+
+          <Link className="secondary login-signup" href="/signup">
+            Create an account
+          </Link>
+        </div>
+
+        <p className="login-footnote">
+          <ShieldCheck size={14} aria-hidden />
+          <span>Verified @chitkara.edu.in community · Independent student app</span>
+        </p>
       </section>
     </main>
   );
@@ -105,13 +151,68 @@ export function CredentialsFields({
   clearError: () => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const emailId = signin ? "login-email" : "signup-email";
   const passwordId = signin ? "login-password" : "signup-password";
+
+  if (!signin) {
+    return (
+      <>
+        <div>
+          <label>
+            University email
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              required
+              placeholder="you@chitkara.edu.in"
+              aria-invalid={!!emailError}
+              aria-describedby={emailError ? "email-error" : undefined}
+              onChange={() => {
+                setEmailError("");
+                clearError();
+              }}
+              onBlur={(e) => {
+                const value = e.currentTarget.value;
+                const result = campus.safeParse(value);
+                if (value && !result.success)
+                  setEmailError(result.error.issues[0].message);
+              }}
+            />
+          </label>
+          {emailError && (
+            <p id="email-error" role="alert">
+              {emailError}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor={passwordId}>Password</label>
+          <input
+            id={passwordId}
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            maxLength={128}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            onChange={() => clearError()}
+          />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <div>
-        <label>
-          University email
+      <div className="login-field">
+        <label htmlFor={emailId}>University email</label>
+        <div className="login-input-wrap" data-invalid={!!emailError || undefined}>
+          <Mail size={18} className="login-input-icon" aria-hidden />
           <input
+            id={emailId}
             name="email"
             type="email"
             autoComplete="email"
@@ -131,16 +232,19 @@ export function CredentialsFields({
                 setEmailError(result.error.issues[0].message);
             }}
           />
-        </label>
+        </div>
         {emailError && (
-          <p id="email-error" role="alert">
-            {emailError}
+          <p id="email-error" role="alert" className="login-field-error">
+            <AlertCircle size={14} aria-hidden />
+            <span>{emailError}</span>
           </p>
         )}
       </div>
-      <div>
+
+      <div className="login-field">
         <label htmlFor={passwordId}>Password</label>
-        <div className={signin ? "login-password" : undefined}>
+        <div className="login-input-wrap login-password">
+          <Lock size={18} className="login-input-icon" aria-hidden />
           <input
             id={passwordId}
             name="password"
@@ -148,24 +252,22 @@ export function CredentialsFields({
             required
             minLength={8}
             maxLength={128}
-            placeholder={signin ? "Your password" : "At least 8 characters"}
-            autoComplete={signin ? "current-password" : "new-password"}
+            placeholder="Enter your password"
+            autoComplete="current-password"
             onChange={() => clearError()}
           />
-          {signin && (
-            <button
-              type="button"
-              className="icon"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? (
-                <EyeOff size={18} aria-hidden />
-              ) : (
-                <Eye size={18} aria-hidden />
-              )}
-            </button>
-          )}
+          <button
+            type="button"
+            className="icon login-toggle"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? (
+              <EyeOff size={18} aria-hidden />
+            ) : (
+              <Eye size={18} aria-hidden />
+            )}
+          </button>
         </div>
       </div>
     </>

@@ -2,48 +2,114 @@
 import { server } from "@/lib/server";
 import { loginError, signUp } from "@/lib/auth-feedback";
 import {
-  configured,
+  campus,
   credentials,
   formSchema,
+  isConfigured,
   setup,
-  campus,
 } from "@/lib/schema";
 import sharp from "sharp";
 
 export async function login(input: unknown) {
-  if (!configured) return setup;
+  if (!isConfigured()) return setup;
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
 
   const db = await server();
   const { data, error } = await db.auth.signInWithPassword(parsed.data);
   if (error) return loginError(error);
-  const { data: profile, error: lookupError } = await db
+  let profile: {
+    onboarding_complete: boolean | null;
+    deactivated_at?: string | null;
+  } | null = null;
+  const { data: fullProfile, error: lookupError } = await db
     .from("profiles")
-    .select("onboarding_complete")
+    .select("onboarding_complete,deactivated_at")
     .eq("id", data.user.id)
     .maybeSingle();
-  if (lookupError) return "Could not load your profile. Reload to try again.";
+  if (lookupError?.code === "42703") {
+    const { data: basicProfile, error: basicError } = await db
+      .from("profiles")
+      .select("onboarding_complete")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    if (basicError) return "Could not load your profile. Reload to try again.";
+    profile = basicProfile;
+  } else if (lookupError) {
+    return "Could not load your profile. Reload to try again.";
+  } else {
+    profile = fullProfile;
+  }
+  if (profile?.deactivated_at) {
+    const { error: reactivationError } = await db.rpc("reactivate_my_account");
+    if (reactivationError) return "Could not reactivate your account. Try again.";
+  }
   return {
     destination: profile?.onboarding_complete ? "/discover" : "/onboarding",
   };
 }
 
 export async function signup(input: unknown) {
-  if (!configured) return setup;
+  if (!isConfigured()) return setup;
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
   return signUp((await server()).auth, parsed.data);
 }
 
 export async function logout() {
-  if (!configured) return;
+  if (!isConfigured()) return;
   const { error } = await (await server()).auth.signOut({ scope: "local" });
   if (error) return "Unable to log out. Please retry.";
 }
 
+export async function deactivateAccount() {
+  if (!isConfigured()) return setup;
+  const db = await server();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return "Please log in again.";
+  const { error } = await db.rpc("deactivate_my_account");
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") {
+      return "Account deactivation isn’t enabled on the server yet. Apply the latest Supabase migration first.";
+    }
+    return "Could not deactivate your account. Try again.";
+  }
+  await db.auth.signOut({ scope: "global" });
+}
+
+export async function deleteAccount(confirmation: unknown, password: unknown) {
+  if (!isConfigured()) return setup;
+  if (
+    confirmation !== "DELETE" ||
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 128
+  ) {
+    return "Enter your password and type DELETE.";
+  }
+  const db = await server();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return "Please log in again.";
+  const { data, error, response } = await db.functions.invoke("delete-account", {
+    body: { confirmation, password },
+  });
+  if (error || data?.deleted !== true) {
+    if (response?.status === 403) return "Check your password and try again.";
+    if (response?.status === 404) {
+      return "Account deletion isn’t enabled on the server yet. Deploy the delete-account function first.";
+    }
+    if (response?.status === 429) return "Wait a few minutes before retrying.";
+    return "Could not finish deleting your account. Try again.";
+  }
+  await db.auth.signOut({ scope: "local" });
+}
+
 export async function save(input: unknown) {
-  if (!configured) return setup;
+  if (!isConfigured()) return setup;
   const parsed = formSchema.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
   const { photo, name, age, hobbies, course } = parsed.data;
