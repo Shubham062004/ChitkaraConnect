@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,10 +14,23 @@ import { respond } from "./actions";
 
 function RequestPhoto({ person }: { person: Person }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (open) {
+      restoreFocus.current = true;
+    } else if (restoreFocus.current) {
+      trigger.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [open]);
+
   return (
     <>
       <button
         type="button"
+        ref={trigger}
         className="block size-[54px] shrink-0 rounded-full ring-2 ring-violet-400/40 hover:ring-violet-300"
         onClick={() => setOpen(true)}
         aria-label={"View profile for " + person.name}
