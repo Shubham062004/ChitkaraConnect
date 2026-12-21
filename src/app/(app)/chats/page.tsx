@@ -5,10 +5,54 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, X } from "lucide-react";
+import { Card } from "@/components/card";
 import { useInbox } from "@/components/live";
-import { avatar } from "@/lib/schema";
+import { Modal } from "@/components/modal";
+import { avatar, type Person } from "@/lib/schema";
 import type { Conversation } from "@/lib/inbox";
 import { respond } from "./actions";
+
+function RequestPhoto({ person }: { person: Person }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="block size-[54px] shrink-0 rounded-full ring-2 ring-violet-400/40 hover:ring-violet-300"
+        onClick={() => setOpen(true)}
+        aria-label={"View profile for " + person.name}
+        aria-haspopup="dialog"
+      >
+        <Image
+          width={54}
+          height={54}
+          alt=""
+          className="size-[54px] rounded-full object-cover"
+          src={avatar(person.avatar)}
+          unoptimized
+        />
+      </button>
+      {open && (
+        <Modal
+          label={person.name + "’s profile"}
+          onClose={() => setOpen(false)}
+        >
+          <div className="relative h-[min(62dvh,440px)] min-h-72 text-left">
+            <Card person={person} />
+            <button
+              type="button"
+              className="icon absolute right-2 top-2 bg-black/75 text-white hover:bg-black"
+              aria-label="Close profile"
+              onClick={() => setOpen(false)}
+            >
+              <X size={20} aria-hidden />
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
 
 export default function Chats() {
   const { me, rooms, online, refresh, failed } = useInbox();
@@ -94,22 +138,26 @@ export default function Chats() {
         const name = room.person.name;
         const content = (
           <>
-            <div className="relative shrink-0">
-              <Image
-                width={54}
-                height={54}
-                alt=""
-                className="size-[54px] rounded-full object-cover"
-                src={avatar(room.person.avatar)}
-                unoptimized
-              />
-              {accepted && online.has(room.person.id) && (
-                <span
-                  className="absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-[#0d0b18] bg-emerald-400"
-                  aria-label="Online"
+            {canRespond ? (
+              <RequestPhoto person={room.person} />
+            ) : (
+              <div className="relative shrink-0">
+                <Image
+                  width={54}
+                  height={54}
+                  alt=""
+                  className="size-[54px] rounded-full object-cover"
+                  src={avatar(room.person.avatar)}
+                  unoptimized
                 />
-              )}
-            </div>
+                {accepted && online.has(room.person.id) && (
+                  <span
+                    className="absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-[#0d0b18] bg-emerald-400"
+                    aria-label="Online"
+                  />
+                )}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{name}</p>
               {accepted ? (
