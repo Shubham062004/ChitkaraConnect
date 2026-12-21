@@ -1,98 +1,191 @@
 "use client";
+
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Check, X } from "lucide-react";
 import { useInbox } from "@/components/live";
 import { avatar } from "@/lib/schema";
-import Link from "next/link";
-import Image from "next/image";
 import type { Conversation } from "@/lib/inbox";
-
-function activeChat(c: Conversation) {
-  return c.preview !== null && (c.replied || c.matched);
-}
+import { respond } from "./actions";
 
 export default function Chats() {
-  const [messages, setMessages] = useState(true);
-  const { rooms, online, refresh, failed } = useInbox();
-  const list = rooms.filter((c) => activeChat(c) === messages);
+  const { me, rooms, online, refresh, failed } = useInbox();
+  const params = useSearchParams();
+  const router = useRouter();
+  const viewingRequests = params.get("tab") === "requests";
+  const [busy, setBusy] = useState<string>();
+  const [feedback, setFeedback] = useState("");
+  const messages = rooms.filter((room) => room.request_status === "accepted");
+  const requests = rooms.filter((room) => room.request_status !== "accepted");
+  const unread = messages.reduce((sum, room) => sum + room.unread, 0);
+  const incoming = requests.filter(
+    (room) => room.request_status === "pending" && room.starter !== me,
+  ).length;
+  const items = viewingRequests ? requests : messages;
+
+  async function decide(room: Conversation, accept: boolean) {
+    if (busy) return;
+    setBusy(room.room);
+    setFeedback("");
+    try {
+      if (!(await respond(room.room, accept))) {
+        setFeedback("This request is unavailable. Refresh and try again.");
+        await refresh();
+        return;
+      }
+      await refresh();
+      if (accept) router.push("/chats/" + room.room);
+      else setFeedback("Request declined.");
+    } catch {
+      setFeedback("Could not update the request. Try again.");
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
   return (
     <>
       <header>
         <h1>Chats</h1>
       </header>
-      <div className="flex rounded-2xl bg-white/5 p-1 mb-3">
-        {["Messages", "Requests"].map((name, i) => {
-          const selected = messages === (i === 0);
-          const unread = rooms
-            .filter((c) => activeChat(c) === (i === 0))
-            .reduce((sum, c) => sum + c.unread, 0);
-          return (
-            <button
-              key={name}
-              aria-pressed={selected}
-              onClick={() => setMessages(!i)}
-              className={
-                "flex-1 rounded-xl text-sm font-semibold " +
-                (selected ? "bg-violet-600" : "text-zinc-400")
-              }
-            >
-              {name} {unread || ""}
-            </button>
-          );
-        })}
+      <div
+        role="group"
+        aria-label="Chat views"
+        className="mb-3 flex rounded-2xl bg-white/5 p-1"
+      >
+        <Link
+          href="/chats"
+          aria-current={!viewingRequests ? "page" : undefined}
+          className="grid min-h-11 flex-1 place-items-center rounded-xl text-sm font-semibold text-zinc-300 aria-[current=page]:bg-violet-600 aria-[current=page]:text-white"
+        >
+          Messages {unread ? "(" + unread + ")" : ""}
+        </Link>
+        <Link
+          href="/chats?tab=requests"
+          aria-current={viewingRequests ? "page" : undefined}
+          className="grid min-h-11 flex-1 place-items-center rounded-xl text-sm font-semibold text-zinc-300 aria-[current=page]:bg-violet-600 aria-[current=page]:text-white"
+        >
+          Requests {incoming ? "(" + incoming + ")" : ""}
+        </Link>
       </div>
       {failed && (
         <button onClick={refresh} className="text-rose-300">
           Could not refresh · Retry
         </button>
       )}
-      {!list.length && (
-        <p className="empty">
-          {messages
-            ? "Your conversations will appear here."
-            : "Message requests will appear here."}
+      {feedback && (
+        <p role="status" className="mb-2 text-sm text-zinc-300">
+          {feedback}
         </p>
       )}
-      {list.map((c) => (
-        <Link
-          className="flex gap-3 items-center py-4 border-b border-white/10"
-          href={"/chats/" + c.room}
-          key={c.room}
-        >
-          <div className="relative shrink-0">
-            <Image
-              width={55}
-              height={55}
-              alt=""
-              className="rounded-full"
-              src={avatar(c.person.avatar)}
-              unoptimized
-            />
-            {online.has(c.person.id) && (
-              <span
-                className="absolute bottom-0 right-0 size-3.5 bg-emerald-400 rounded-full border-2 border-[#0d0b18]"
-                aria-label="Online"
+      {!items.length && (
+        <p className="empty">
+          {viewingRequests
+            ? "Requests you send or receive will appear here."
+            : "Accepted chats will appear here."}
+        </p>
+      )}
+      {items.map((room) => {
+        const isIncoming = room.starter !== me;
+        const accepted = room.request_status === "accepted";
+        const canRespond = isIncoming && room.request_status === "pending";
+        const name = room.person.name;
+        const content = (
+          <>
+            <div className="relative shrink-0">
+              <Image
+                width={54}
+                height={54}
+                alt=""
+                className="size-[54px] rounded-full object-cover"
+                src={avatar(room.person.avatar)}
+                unoptimized
               />
+              {accepted && online.has(room.person.id) && (
+                <span
+                  className="absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-[#0d0b18] bg-emerald-400"
+                  aria-label="Online"
+                />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{name}</p>
+              {accepted ? (
+                <p className="truncate text-sm text-zinc-400">
+                  {room.preview ?? "Say hello"}
+                </p>
+              ) : (
+                <>
+                  <p className="truncate text-xs text-zinc-400">
+                    {room.person.course}
+                  </p>
+                  <p
+                    className={
+                      "mt-1 text-xs " +
+                      (room.request_status === "declined"
+                        ? "text-rose-300"
+                        : "text-violet-200")
+                    }
+                  >
+                    {room.request_status === "declined"
+                      ? "Declined by " + name
+                      : isIncoming
+                        ? "Wants to connect"
+                        : "Waiting for " + name}
+                  </p>
+                </>
+              )}
+            </div>
+          </>
+        );
+        return accepted ? (
+          <Link
+            href={"/chats/" + room.room}
+            key={room.room}
+            className="flex items-center gap-3 border-b border-white/10 py-4"
+          >
+            {content}
+            {!!room.unread && (
+              <span className="badge" aria-label={room.unread + " unread"}>
+                {room.unread}
+              </span>
             )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold truncate">{c.person.name}</p>
-            <p className="text-sm truncate text-zinc-400">
-              {c.preview || "Send a message"}
-            </p>
-          </div>
-          <div className="grid justify-items-end gap-1">
-            <time className="text-xs text-zinc-400" suppressHydrationWarning>
-              {new Date(c.activity).toLocaleString("en-IN", {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </time>
-            {!!c.unread && <span className="badge">{c.unread}</span>}
-          </div>
-        </Link>
-      ))}
+          </Link>
+        ) : (
+          <article
+            key={room.room}
+            className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"
+          >
+            {content}
+            {canRespond && (
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  className="icon bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                  disabled={!!busy}
+                  onClick={() => void decide(room, true)}
+                  aria-label={"Accept request from " + name}
+                  title="Accept"
+                >
+                  <Check size={21} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="icon bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                  disabled={!!busy}
+                  onClick={() => void decide(room, false)}
+                  aria-label={"Decline request from " + name}
+                  title="Decline"
+                >
+                  <X size={21} aria-hidden />
+                </button>
+              </div>
+            )}
+          </article>
+        );
+      })}
     </>
   );
 }

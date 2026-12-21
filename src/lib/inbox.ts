@@ -7,6 +7,7 @@ export const conversation = z.object({
   starter: z.uuid(),
   requested: z.boolean(),
   replied: z.boolean(),
+  request_status: z.enum(["pending", "accepted", "declined"]),
   preview: z.string().nullable(),
   activity: z.string(),
   unread: z.number(),

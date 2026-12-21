@@ -168,15 +168,15 @@ export function Deck({ me }: { me: Person }) {
         ) : request ? (
           <Link
             className="absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-violet-700 px-5 py-3 text-sm font-semibold"
-            href={"/chats/" + request}
+            href="/chats?tab=requests"
           >
-            Send message →
+            Request sent · View requests
           </Link>
         ) : (
           hint && (
             <p className="absolute top-4 self-center pointer-events-none inset-x-0 text-center text-xs">
               <span className="rounded-full bg-black/70 px-4 py-2">
-                Swipe right to talk, left to skip
+                Swipe right to send a request or left to skip
               </span>
             </p>
           )

@@ -87,7 +87,10 @@ try {
       run("select save_profile('Test',20,array['Coding'],'MBA',$1)", [path]),
       /row-level security/,
     );
-    await run("insert into storage.objects(bucket_id,name,owner_id) values('avatars',$1,$2)", [path, id]);
+    await run(
+      "insert into storage.objects(bucket_id,name,owner_id) values('avatars',$1,$2)",
+      [path, id],
+    );
     await assert.rejects(
       run("select save_profile('Test',15,array['Coding'],'MBA',$1)", [path]),
       /check constraint/,
@@ -203,16 +206,45 @@ try {
   assert.equal((await inbox())[0].person.id, b);
   assert.ok(!("email" in (await inbox())[0].person));
   assert.deepEqual(await run("select id from profiles where id=$1", [b]), []);
+  const respond = async (targetRoom, accept) =>
+    (
+      await run("select respond_to_chat_request($1,$2) as applied", [
+        targetRoom,
+        accept,
+      ])
+    )[0].applied;
+  assert.equal((await inbox())[0].request_status, "pending");
+  assert.equal(await respond(room, true), false);
   await as(b);
-  assert.equal((await inbox()).length, 0);
+  assert.equal((await inbox())[0].person.id, a);
+  assert.equal((await inbox())[0].request_status, "pending");
+  await swipe(a, "right");
+  assert.equal((await inbox())[0].request_status, "pending");
   const send = (id = uid()) =>
     run("select * from send_message($1,$2,'hey',null)", [room, id]);
   await assert.rejects(send(), /unavailable/);
   await as(a);
+  await assert.rejects(send(), /unavailable/);
+  const blockedImage = room + "/" + a + "/" + uid() + ".jpg";
+  await assert.rejects(
+    run(
+      "insert into storage.objects(bucket_id,name) values('chat-images',$1)",
+      [blockedImage],
+    ),
+    /row-level security/,
+  );
+  await as(c);
+  assert.equal((await inbox()).length, 0);
+  assert.equal(await respond(room, true), false);
+  await as(b);
+  assert.equal(await respond(room, true), true);
+  assert.equal(await respond(room, false), false);
+  assert.equal((await inbox())[0].request_status, "accepted");
+  await as(a);
+  assert.equal((await inbox())[0].request_status, "accepted");
   const key = uid();
   await send(key);
   await send(key);
-  await assert.rejects(send(), /Wait/);
   await assert.rejects(
     run("insert into messages default values"),
     /permission denied/,
@@ -228,15 +260,17 @@ try {
   await as(a);
   await send();
   await as(b);
-  assert.equal((await swipe(a, "right")).matched, true);
   await swipe(a, "right");
-  assert.equal((await run("select * from matches")).length, 1);
+  assert.equal((await inbox())[0].request_status, "accepted");
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
   const objects = () =>
     run("select name from storage.objects where bucket_id='chat-images'");
   const upload = () =>
-    run("insert into storage.objects(bucket_id,name,owner_id) values('chat-images',$1,$2)", [path, b]);
+    run(
+      "insert into storage.objects(bucket_id,name,owner_id) values('chat-images',$1,$2)",
+      [path, b],
+    );
   await as(c);
   await assert.rejects(upload(), /row-level security/);
   await as(b);
@@ -255,37 +289,72 @@ try {
   await as(a);
   assert.equal((await inbox()).length, 0);
   const second = await swipe(c, "right");
-  await run("select close_room($1,true)", [second.room]);
   await as(c);
-  assert(!(await deck()).includes(a));
-  await assert.rejects(swipe(a, "right"), /unavailable/);
+  assert.equal(await respond(second.room, false), true);
+  assert.equal((await inbox()).length, 0);
+  await as(a);
+  assert.equal((await inbox())[0].request_status, "declined");
+  await assert.rejects(
+    run("select send_message($1,$2,'hey',null)", [second.room, uid()]),
+    /unavailable/,
+  );
+  await as(b);
+  const third = await swipe(c, "right");
+  await as(c);
+  assert.equal(await respond(third.room, true), true);
+  await run("select close_room($1,true)", [third.room]);
+  assert(!(await deck()).includes(b));
+  await assert.rejects(swipe(b, "right"), /unavailable/);
   await run("reset role");
   const oldSession = uid();
   const newSession = uid();
-  await run("insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() - interval '1 hour')", [oldSession, b]);
+  await run(
+    "insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() - interval '1 hour')",
+    [oldSession, b],
+  );
   await run("set role authenticated");
   await as(b);
   await run("select set_config('app.session',$1,false)", [oldSession]);
   await run("select deactivate_my_account()");
-  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at !== null, true);
+  assert.equal(
+    (await run("select deactivated_at from profiles where id=$1", [b]))[0]
+      .deactivated_at !== null,
+    true,
+  );
   // Old session created before deactivation cannot reactivate.
   await run("select reactivate_my_account()");
-  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at !== null, true);
+  assert.equal(
+    (await run("select deactivated_at from profiles where id=$1", [b]))[0]
+      .deactivated_at !== null,
+    true,
+  );
   // Deactivated user is hidden from deck.
   await as(a);
   assert.equal((await deck(uid())).includes(b), false);
   // Fresh session created after deactivation can reactivate.
   await run("reset role");
-  await run("insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() + interval '1 minute')", [newSession, b]);
+  await run(
+    "insert into auth.sessions(id,user_id,created_at) values ($1,$2,now() + interval '1 minute')",
+    [newSession, b],
+  );
   await run("set role authenticated");
   await as(b);
   await run("select set_config('app.session',$1,false)", [newSession]);
   await run("select reactivate_my_account()");
-  assert.equal((await run("select deactivated_at from profiles where id=$1", [b]))[0].deactivated_at, null);
+  assert.equal(
+    (await run("select deactivated_at from profiles where id=$1", [b]))[0]
+      .deactivated_at,
+    null,
+  );
   await run("reset role");
   await run("set role service_role");
-  const owned = await run("select bucket_id,name from account_storage($1)", [b]);
-  assert.deepEqual(owned.map((row) => row.bucket_id), ["avatars", "chat-images"]);
+  const owned = await run("select bucket_id,name from account_storage($1)", [
+    b,
+  ]);
+  assert.deepEqual(
+    owned.map((row) => row.bucket_id),
+    ["avatars", "chat-images"],
+  );
   await run("reset role");
   console.log(
     "Account deactivation, reactivation, hiding and storage lookup passed.",

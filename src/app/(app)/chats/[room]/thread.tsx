@@ -28,7 +28,6 @@ export function Thread({
   const latest = rooms.find((c) => c.room === room);
   const wasVisible = useRef(false);
   const [closed, setClosed] = useState(false);
-  const current = latest ?? initial;
   const {
     messages,
     pending,
@@ -49,13 +48,8 @@ export function Thread({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const locked =
-    !current.matched &&
-    !current.replied &&
-    current.starter === me &&
-    (current.requested || pending.length > 0 || messages.length > 0);
-  const visible = !!latest;
-  // A freshly opened request can precede the layout's first inbox refresh.
+  const visible = latest?.request_status === "accepted";
+  // The inbox can lag a newly accepted thread until the next refresh.
   useEffect(() => {
     if (visible) wasVisible.current = true;
     else if (wasVisible.current) {
@@ -129,9 +123,7 @@ export function Thread({
           </button>
         )}
         {!messages.length && !pending.length && (
-          <p className="empty">
-            Say hello to {person.name}!
-          </p>
+          <p className="empty">Say hello to {person.name}!</p>
         )}
         {messages.map((m) => {
           const mine = m.sender === me;
@@ -170,139 +162,126 @@ export function Thread({
         ))}
       </div>
       {error && <p role="alert">{error}</p>}
-      {locked ? (
-        <p className="text-center text-sm text-zinc-400 py-4">
-          Waiting for a reply.
-        </p>
-      ) : (
-        <>
-          {file && (
-            <div className="relative w-fit">
-              <Photo file={file} />
+      <>
+        {file && (
+          <div className="relative w-fit">
+            <Photo file={file} />
+            <button
+              className="icon absolute top-0 right-0 bg-black/70"
+              aria-label="Remove photo"
+              onClick={() => setFile(undefined)}
+            >
+              <X />
+            </button>
+          </div>
+        )}
+        {emojis && (
+          <div className="grid grid-cols-6">
+            {Array.from("😀😂🥹😍😅😎🤗🥳😄🤩😆🙃👍🙌🔥💜🎉✨").map((emoji) => (
               <button
-                className="icon absolute top-0 right-0 bg-black/70"
-                aria-label="Remove photo"
-                onClick={() => setFile(undefined)}
+                key={emoji}
+                className="text-2xl"
+                onClick={() => {
+                  setText((text + emoji).slice(0, 2000));
+                  signal();
+                }}
               >
-                <X />
+                {emoji}
               </button>
-            </div>
-          )}
-          {emojis && (
-            <div className="grid grid-cols-6">
-              {Array.from("😀😂🥹😍😅😎🤗🥳😄🤩😆🙃👍🙌🔥💜🎉✨").map(
-                (emoji) => (
-                  <button
-                    key={emoji}
-                    className="text-2xl"
-                    onClick={() => {
-                      setText((text + emoji).slice(0, 2000));
-                      signal();
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ),
-              )}
-            </div>
-          )}
-          <form
-            className="flex items-center gap-1 pt-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const item = outbound.safeParse({
-                room,
-                id: crypto.randomUUID(),
-                body: file ? undefined : text,
-                file,
-              });
-              if (!item.success) return;
-              void submit(item.data);
-              setFile(undefined);
-              setText("");
-              setEmojis(false);
+            ))}
+          </div>
+        )}
+        <form
+          className="flex items-center gap-1 pt-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const item = outbound.safeParse({
+              room,
+              id: crypto.randomUUID(),
+              body: file ? undefined : text,
+              file,
+            });
+            if (!item.success) return;
+            void submit(item.data);
+            setFile(undefined);
+            setText("");
+            setEmojis(false);
+            setError("");
+          }}
+        >
+          <input
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Choose photo"
+            ref={input}
+            onChange={async (e) => {
+              const selected = e.target.files?.[0];
+              e.target.value = "";
+              if (!selected) return;
+              const result = photo.safeParse(selected);
+              if (!result.success) {
+                setError(result.error.issues[0].message);
+                return;
+              }
               setError("");
+              setBusy(true);
+              setEmojis(false);
+              try {
+                setFile(await compress(selected));
+              } catch {
+                setError("Choose a different photo.");
+              } finally {
+                setBusy(false);
+              }
             }}
+          />
+          <button
+            type="button"
+            aria-label="Attach photo"
+            className="icon text-purple-300"
+            disabled={!!text || busy}
+            onClick={() => input.current?.click()}
           >
-            <input
-              type="file"
-              hidden
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Choose photo"
-              ref={input}
-              onChange={async (e) => {
-                const selected = e.target.files?.[0];
-                e.target.value = "";
-                if (!selected) return;
-                const result = photo.safeParse(selected);
-                if (!result.success) {
-                  setError(result.error.issues[0].message);
-                  return;
-                }
-                setError("");
-                setBusy(true);
-                setEmojis(false);
-                try {
-                  setFile(await compress(selected));
-                } catch {
-                  setError("Choose a different photo.");
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            />
-            <button
-              type="button"
-              aria-label="Attach photo"
-              className="icon text-purple-300"
-              disabled={!!text || busy}
-              onClick={() => input.current?.click()}
-            >
-              <ImagePlus />
-            </button>
-            <button
-              type="button"
-              className="icon text-purple-300"
-              disabled={!!file}
-              aria-label="Emoji"
-              onClick={() => setEmojis(!emojis)}
-            >
-              <Smile />
-            </button>
-            <input
-              className="min-w-0 flex-1 bg-white/10 rounded-full px-4 py-3"
-              aria-label="Message"
-              maxLength={2000}
-              placeholder={file ? "Photo" : "Message"}
-              disabled={!!file || busy}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                signal();
-              }}
-            />
-            <button
-              className="icon bg-violet-600"
-              disabled={busy || (!file && !text.trim())}
-              aria-label="Send"
-            >
-              <Send size={19} />
-            </button>
-          </form>
-        </>
-      )}
+            <ImagePlus />
+          </button>
+          <button
+            type="button"
+            className="icon text-purple-300"
+            disabled={!!file}
+            aria-label="Emoji"
+            onClick={() => setEmojis(!emojis)}
+          >
+            <Smile />
+          </button>
+          <input
+            className="min-w-0 flex-1 bg-white/10 rounded-full px-4 py-3"
+            aria-label="Message"
+            maxLength={2000}
+            placeholder={file ? "Photo" : "Message"}
+            disabled={!!file || busy}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              signal();
+            }}
+          />
+          <button
+            className="icon bg-violet-600"
+            disabled={busy || (!file && !text.trim())}
+            aria-label="Send"
+          >
+            <Send size={19} />
+          </button>
+        </form>
+      </>
       {menu && (
         <Modal label="Chat options" onClose={() => setMenu(undefined)}>
           {menu === "menu" ? (
             <>
-              {current.matched && (
-                <button
-                  className="secondary"
-                  onClick={() => setMenu("End chat")}
-                >
-                  End chat
-                </button>
-              )}
+              <button className="secondary" onClick={() => setMenu("End chat")}>
+                End chat
+              </button>
               <button
                 className="secondary mt-3 text-rose-300"
                 onClick={() => setMenu("Block")}

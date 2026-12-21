@@ -2,6 +2,19 @@
 import { server } from "@/lib/server";
 import { outbound, closure, message } from "@/lib/messages";
 import sharp from "sharp";
+import { z } from "zod";
+
+export async function respond(room: string, accept: boolean) {
+  const id = z.uuid().safeParse(room);
+  if (!id.success || typeof accept !== "boolean") return false;
+  const { data, error } = await (
+    await server()
+  ).rpc("respond_to_chat_request", {
+    p_room: id.data,
+    p_accept: accept,
+  });
+  return !error && data === true;
+}
 
 export async function close(input: unknown) {
   const { room, block } = closure.parse(input);

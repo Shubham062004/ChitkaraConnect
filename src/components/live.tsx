@@ -14,6 +14,7 @@ import { type Conversation, inboxSchema } from "@/lib/inbox";
 import { Navigation } from "./navigation";
 
 type Live = {
+  me: string;
   rooms: Conversation[];
   online: Set<string>;
   refresh: () => Promise<void>;
@@ -102,9 +103,17 @@ export function LiveInbox({
     return () => clearTimeout(timer);
   }, [path, refresh]);
   return (
-    <Context.Provider value={{ rooms, online, refresh, failed }}>
+    <Context.Provider value={{ me: me.id, rooms, online, refresh, failed }}>
       {children}
-      <Navigation unread={rooms.reduce((n, c) => n + c.unread, 0)} />
+      <Navigation
+        unread={rooms.reduce(
+          (n, c) =>
+            n +
+            c.unread +
+            Number(c.request_status === "pending" && c.starter !== me.id),
+          0,
+        )}
+      />
     </Context.Provider>
   );
 }

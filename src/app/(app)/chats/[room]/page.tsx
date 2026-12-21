@@ -22,7 +22,8 @@ export default async function Room({ params }: PageProps<"/chats/[room]">) {
   ]);
   if (inbox.error || history.error) throw new Error("Could not open chat.");
   const active = inboxSchema.parse(inbox.data).find((c) => c.room === room);
-  if (!active) redirect("/chats");
+  if (!active || active.request_status !== "accepted")
+    redirect("/chats?tab=requests");
   return (
     <Thread
       key={room}
