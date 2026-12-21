@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { server, current } from "@/lib/server";
-import { groupInput, membership } from "@/lib/groups";
+import { groupInput, membership, groupMessage, groupPost } from "@/lib/groups";
 
 export async function createGroup(input: unknown) {
   const fields = groupInput.safeParse(input);
@@ -31,4 +31,37 @@ export async function joinGroup(input: unknown) {
   if (error && error.code !== "23505")
     return "Could not join this group. Try again.";
   revalidatePath("/groups");
+}
+
+export async function sendGroupMessage(input: unknown) {
+  const parsed = groupPost.safeParse(input);
+  if (!parsed.success)
+    return { error: "Enter a message of up to 2000 characters." } as const;
+  const { profile } = await current();
+  const db = await server();
+  const { data, error } = await db
+    .from("group_messages")
+    .insert(parsed.data)
+    .select("*")
+    .single();
+  if (error?.code === "23505") {
+    const existing = await db
+      .from("group_messages")
+      .select("*")
+      .eq("id", parsed.data.id)
+      .eq("group_id", parsed.data.group_id)
+      .eq("sender", profile.id)
+      .maybeSingle();
+    const message = groupMessage.safeParse(existing.data);
+    if (message.success && message.data.body === parsed.data.body)
+      return { message: message.data } as const;
+  }
+  if (error)
+    return {
+      error:
+        error.code === "P0001"
+          ? "Wait a few seconds before sending again."
+          : "Could not send the message. Try again.",
+    } as const;
+  return { message: groupMessage.parse(data) } as const;
 }

@@ -131,10 +131,14 @@ try {
   await assert.rejects(join(), /row-level security/);
   assert.deepEqual(await groupList(), []);
   await as(a);
-  assert.equal(
-    (await run("select to_regclass('public.group_messages') as chat"))[0].chat,
-    null,
-  );
+  const postToGroup = () =>
+    run(
+      "insert into group_messages(id,group_id,body) values($1,$2,'Hi group') returning *",
+      [uid(), group],
+    );
+  const groupHistory = () =>
+    run("select * from group_messages where group_id=$1", [group]);
+  assert.equal((await postToGroup())[0].sender, a);
   const details = () =>
     run(
       "select name,description,member_count from group_directory where id=$1 and joined_at is not null",
@@ -153,6 +157,8 @@ try {
   await as(b);
   assert.equal((await groupList())[0].joined_at, null);
   assert.deepEqual(await details(), []);
+  assert.deepEqual(await groupHistory(), []);
+  await assert.rejects(postToGroup(), /row-level security/);
   await assert.rejects(
     run("insert into group_members(group_id,user_id) values ($1,$2)", [
       group,
@@ -162,6 +168,8 @@ try {
   );
   await join();
   await assert.rejects(join(), /unique/);
+  assert.equal((await groupHistory())[0].sender, a);
+  assert.equal((await postToGroup())[0].sender, b);
   assert.deepEqual(await details(), [
     { name: "Sketch Club", description: "Draw together", member_count: 2 },
   ]);
@@ -183,8 +191,10 @@ try {
   );
   await join();
   assert.equal((await details())[0].member_count, 3);
+  await postToGroup();
   await run("set role anon");
   await assert.rejects(groupList(), /permission denied/);
+  await assert.rejects(groupHistory(), /permission denied/);
   await run("set role authenticated");
   await as(a);
   const deck = async (r = round) =>
@@ -303,6 +313,7 @@ try {
   await as(c);
   assert.equal(await respond(third.room, true), true);
   await run("select close_room($1,true)", [third.room]);
+  assert.ok(!(await groupHistory()).some((message) => message.sender === b));
   assert(!(await deck()).includes(b));
   await assert.rejects(swipe(b, "right"), /unavailable/);
   await run("reset role");
@@ -321,6 +332,8 @@ try {
       .deactivated_at !== null,
     true,
   );
+  assert.deepEqual(await groupHistory(), []);
+  await assert.rejects(postToGroup(), /row-level security/);
   // Old session created before deactivation cannot reactivate.
   await run("select reactivate_my_account()");
   assert.equal(
