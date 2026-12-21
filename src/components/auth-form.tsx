@@ -38,11 +38,7 @@ export function LoginForm() {
       <div className="login-glow" aria-hidden="true" />
 
       <header className="login-header">
-        <Link
-          href="/"
-          className="icon login-back"
-          aria-label="Back to home"
-        >
+        <Link href="/" className="icon login-back" aria-label="Back to home">
           <ArrowLeft size={20} />
         </Link>
         <div className="login-brand">
@@ -132,7 +128,7 @@ export function LoginForm() {
 
         <p className="login-footnote">
           <ShieldCheck size={14} aria-hidden />
-          <span>Verified @chitkara.edu.in community · Independent student app</span>
+          <span>Independent student app</span>
         </p>
       </section>
     </main>
@@ -209,7 +205,10 @@ export function CredentialsFields({
     <>
       <div className="login-field">
         <label htmlFor={emailId}>University email</label>
-        <div className="login-input-wrap" data-invalid={!!emailError || undefined}>
+        <div
+          className="login-input-wrap"
+          data-invalid={!!emailError || undefined}
+        >
           <Mail size={18} className="login-input-icon" aria-hidden />
           <input
             id={emailId}
