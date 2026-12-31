@@ -9,6 +9,12 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 - Use the [security review](../SECURITY.md) and [recovery guide](recovery.md) when checking authorization.
 - Use synthetic accounts on an isolated stack. Local restore tests cannot establish hosted backup retention. A successful uptime run alone cannot establish alert delivery.
 
+## Verification and next tasks
+
+- `017afaa` documented production recovery activation. `d3ee6ae` recorded the observed MFA session and admin route responses. The operator still needs to verify the review result privately.
+- Finish API contract tests and accessibility checks. Confirm hosted security, backup retention and alert delivery.
+- An isolated hosted comparison needs a staging backend. No separate Supabase project, branch or Vercel Preview database URL was visible during review.
+
 ## 2.1.0 through 2.9.0
 
-Release in order once the scope and acceptance criteria for each version are available. Record the changes, update the package and lockfile, verify CI and production for the exact commit, then publish its version tag.
+Use the [approved roadmap](V2-ROADMAP.md) for scope. Release in order. Record the changes, update the package and lockfile, verify CI and production for the exact commit, then publish its version tag.
