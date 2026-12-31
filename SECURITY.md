@@ -10,7 +10,7 @@ Report suspected issues privately to the repository owner. Supply the route, bui
 | Account discovery | Medium | Generic duplicate and recovery feedback, rate limits and identical public recovery messages. Instant signup still exposes success and cannot establish mailbox ownership. |
 | Session abuse | Medium | Reauthentication on sensitive actions. Global sign-out and admin password change invalidated refresh in local Auth. Existing access tokens can survive until expiry. |
 | Uploads | Medium | Server actions decode and re-encode JPEG within byte and pixel limits. Public avatar URLs are public by design. Direct Storage clients are subject to bucket and RLS checks, which cannot inspect image bytes. |
-| Dependency review | Medium | Initial npm audit found two moderate development advisories in the ESLint dependency tree, no high or critical. Check the current lockfile in CI. |
+| Dependency review | Medium | Updated vulnerable transitive packages in the ESLint dependency tree. GitHub CI audits the lockfile and fails on high or critical advisories. |
 
 Server Actions validate inputs and rely on Next origin enforcement. PostgreSQL uses parameterized calls, fixed search paths for new privileged functions and deny-by-default table access. The server contacts configured Supabase origins only. Keep Realtime private channel authorization enabled. The [Supabase advisor](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) flags authenticated access to security-definer functions. Check each grant against its intended RPC client before changing it. Never grant recovery_command to browser roles.
 
