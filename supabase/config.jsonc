@@ -118,8 +118,8 @@
     "mfa": {
       "max_enrolled_factors": 10,
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
       "phone": {
         "enroll_enabled": false,

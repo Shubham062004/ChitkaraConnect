@@ -1,4 +1,7 @@
 import { LoginForm } from "@/components/auth-form";
-export default function Login() {
-  return <LoginForm />;
+import { recoveryEnabled } from "@/lib/recovery";
+import { connection } from "next/server";
+export default async function Login() {
+  await connection();
+  return <LoginForm recovery={recoveryEnabled()} />;
 }

@@ -56,7 +56,7 @@ npx.cmd --yes supabase@3.7.0 functions deploy delete-account
 ```
 
 3. Check that Storage has public `avatars` and private `chat-images`. Confirm `conversations`, `messages`, and `group_messages` belong to the `supabase_realtime` publication. Leave Postgres Changes enabled for request updates and chat. [Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
-4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set only the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Never put the service role key in Vercel or in a public variable.
+4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set only the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local. For recovery, follow the [restricted server setup](docs/recovery.md).
 5. Run the acceptance checks below on a staging project before a public rollout.
 
 The latest migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.

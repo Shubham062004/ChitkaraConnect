@@ -12,12 +12,21 @@ import {
 import sharp from "sharp";
 import { headers } from "next/headers";
 import { createHash } from "node:crypto";
+import { command, recoveryEnabled } from "@/lib/recovery";
 import { allowAttempt } from "@/lib/attempts";
 
 async function allowed(action: string, email: string) {
-  const ip = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
+  const ip = process.env.VERCEL
+    ? (await headers()).get("x-vercel-forwarded-for")
+    : null;
   const key = createHash("sha256").update(email).digest("hex");
-  return (!ip || allowAttempt(action + ip, 40)) && allowAttempt(action + key, 8);
+  if ((ip && !allowAttempt(action + ip, 40)) || !allowAttempt(action + key, 8))
+    return false;
+  if (!recoveryEnabled()) return true;
+  return (
+    (await command("limit", { bucket: action + key }).catch(() => false)) ===
+    true
+  );
 }
 
 export async function login(input: unknown) {
@@ -25,9 +34,13 @@ export async function login(input: unknown) {
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
 
-  if (!(await allowed("login", parsed.data.email))) return loginError({ status: 429, code: undefined });
+  if (!(await allowed("login", parsed.data.email)))
+    return loginError({ status: 429, code: undefined });
   const db = await server();
-  const { data, error } = await db.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
+  const { data, error } = await db.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
   if (error) return loginError(error);
   let profile: {
     onboarding_complete: boolean | null;
@@ -53,7 +66,8 @@ export async function login(input: unknown) {
   }
   if (profile?.deactivated_at) {
     const { error: reactivationError } = await db.rpc("reactivate_my_account");
-    if (reactivationError) return "Could not reactivate your account. Try again.";
+    if (reactivationError)
+      return "Could not reactivate your account. Try again.";
   }
   return {
     destination: profile?.onboarding_complete ? "/discover" : "/onboarding",
@@ -64,13 +78,19 @@ export async function signup(input: unknown) {
   if (!isConfigured()) return setup;
   const parsed = registration.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
-  if (!(await allowed("signup", parsed.data.email))) return "Wait a minute before trying again.";
-  return signUp((await server()).auth, { email: parsed.data.email, password: parsed.data.password });
+  if (!(await allowed("signup", parsed.data.email)))
+    return "Wait a minute before trying again.";
+  return signUp((await server()).auth, {
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
 }
 
 export async function logout(everywhere = false) {
   if (!isConfigured()) return;
-  const { error } = await (await server()).auth.signOut({ scope: everywhere === true ? "global" : "local" });
+  const { error } = await (
+    await server()
+  ).auth.signOut({ scope: everywhere === true ? "global" : "local" });
   if (error) return "Unable to log out. Please retry.";
 }
 
@@ -106,9 +126,12 @@ export async function deleteAccount(confirmation: unknown, password: unknown) {
     data: { user },
   } = await db.auth.getUser();
   if (!user) return "Please log in again.";
-  const { data, error, response } = await db.functions.invoke("delete-account", {
-    body: { confirmation, password },
-  });
+  const { data, error, response } = await db.functions.invoke(
+    "delete-account",
+    {
+      body: { confirmation, password },
+    },
+  );
   if (error || data?.deleted !== true) {
     if (response?.status === 403) return "Check your password and try again.";
     if (response?.status === 404) {

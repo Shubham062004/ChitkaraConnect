@@ -68,6 +68,8 @@ for (const path of [
   "/",
   "/login",
   "/signup",
+  "/forgot-password",
+  "/admin/password-requests",
   "/onboarding",
   "/discover",
   "/groups",
@@ -78,7 +80,7 @@ for (const path of [
   "/profile/edit",
   "/matches",
 ]) {
-  const entry = ["/login", "/signup"].includes(path);
+  const entry = ["/login", "/signup", "/forgot-password"].includes(path);
   assert.equal(
     routeFor(path, "guest"),
     entry || path === "/" ? null : "/login",

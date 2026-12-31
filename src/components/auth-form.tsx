@@ -20,7 +20,7 @@ import { campus, credentials } from "@/lib/schema";
 import { Logo } from "./logo";
 import "./form.css";
 
-export function LoginForm() {
+export function LoginForm({ recovery }: { recovery: boolean }) {
   const [busy, setBusy] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [error, setError] = useState("");
@@ -117,6 +117,14 @@ export function LoginForm() {
             </button>
           </form>
 
+          {recovery && (
+            <Link
+              className="flex justify-center items-center min-h-11 text-purple-300"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </Link>
+          )}
           <div className="login-divider" aria-hidden="true">
             <span>New to ChitConnect?</span>
           </div>
@@ -151,7 +159,14 @@ export function CredentialsFields({
   const passwordId = signin ? "login-password" : "signup-password";
 
   const trap = (
-    <input aria-hidden="true" tabIndex={-1} name="website" className="hidden" autoComplete="off" />
+    <div hidden>
+      <input
+        aria-hidden="true"
+        tabIndex={-1}
+        name="website"
+        autoComplete="off"
+      />
+    </div>
   );
 
   if (!signin) {
