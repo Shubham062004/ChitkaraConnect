@@ -9,101 +9,207 @@ const uid = () => randomUUID();
 const [a, b, c, round] = [uid(), uid(), uid(), uid()];
 const as = (id) => run("select set_config('app.id',$1,false)", [id]);
 try {
-  await db.exec(await readFile('scripts/fixtures/schema.sql','utf8'));
+  await db.exec(await readFile("scripts/fixtures/schema.sql", "utf8"));
   const directory = "supabase/migrations";
   for (const file of (await readdir(directory))
     .filter((f) => f.endsWith(".sql"))
     .sort()) {
     await db.exec(await readFile(directory + "/" + file, "utf8"));
   }
-  const command = async (op, args) => (await run(
-    "select public.recovery_command($1,$2::jsonb) as value", [op, JSON.stringify(args)]
-  ))[0].value;
-  for (const role of ["anon","authenticated"]) {
+  const publicFunctions = await run(`
+    select p.proname,
+      has_function_privilege('anon',p.oid,'execute') as guest,
+      has_function_privilege('authenticated',p.oid,'execute') as member,
+      coalesce(p.proconfig @> array['search_path=""'],false) as restricted,
+      position('auth.uid()' in p.prosrc)>0 as checks_caller
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.prosecdef order by p.proname
+  `);
+  const memberFunctions = [
+    "acknowledge",
+    "close_room",
+    "deactivate_my_account",
+    "deck",
+    "inbox",
+    "operator_status",
+    "reactivate_my_account",
+    "respond_to_chat_request",
+    "send_message",
+    "swipe",
+  ];
+  assert.deepEqual(
+    publicFunctions.filter((f) => f.member).map((f) => f.proname),
+    memberFunctions,
+  );
+  for (const fn of publicFunctions) {
+    assert.equal(fn.guest, false, fn.proname);
+    assert.ok(fn.restricted, fn.proname + " needs a fixed empty search path");
+    if (fn.member)
+      assert.ok(fn.checks_caller, fn.proname + " needs a caller check");
+  }
+  const restrictedTables = await run(`
+    select c.relname,c.relrowsecurity,
+      has_table_privilege('anon',c.oid,'select,insert,update,delete') or
+      has_table_privilege('authenticated',c.oid,'select,insert,update,delete') as exposed
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='private' and c.relkind='r'
+  `);
+  assert.ok(restrictedTables.length >= 4);
+  for (const table of restrictedTables) {
+    assert.ok(table.relrowsecurity, table.relname);
+    assert.equal(table.exposed, false, table.relname);
+  }
+  console.log("RPC allowlist, search paths and private table grants passed.");
+  const command = async (op, args) =>
+    (
+      await run("select public.recovery_command($1,$2::jsonb) as value", [
+        op,
+        JSON.stringify(args),
+      ])
+    )[0].value;
+  for (const role of ["anon", "authenticated"]) {
     await run("set role " + role);
     await assert.rejects(command("list", {}), /permission denied/);
-    await assert.rejects(run("select * from private.recoveries"), /permission denied/);
+    await assert.rejects(
+      run("select * from private.recoveries"),
+      /permission denied/,
+    );
     await run("reset role");
   }
   const admin = { actor: uid(), factor: uid() };
-  await run("insert into auth.users values($1,'operator@chitkara.edu.in')", [admin.actor]);
+  await run("insert into auth.users values($1,'operator@chitkara.edu.in')", [
+    admin.actor,
+  ]);
   const actor = admin.actor;
-  const operatorStatus = async () => (await run("select operator_status() as state"))[0].state;
+  const operatorStatus = async () =>
+    (await run("select operator_status() as state"))[0].state;
   const ticket = uid();
   await as(actor);
   await run("insert into private.recovery_admins(user_id) values($1)", [actor]);
   assert.equal(await operatorStatus(), "initial");
-  await assert.rejects(run("update profiles set name='Operator' where id=$1", [actor]), /private/);
-  await assert.rejects(run("update private.recovery_admins set factor_id=$1", [admin.factor]), /authenticator/);
-  await run("update auth.users set encrypted_password='rotated' where id=$1",[actor]);
+  await assert.rejects(
+    run("update profiles set name='Operator' where id=$1", [actor]),
+    /private/,
+  );
+  await assert.rejects(
+    run("update private.recovery_admins set factor_id=$1", [admin.factor]),
+    /authenticator/,
+  );
+  await run("update auth.users set encrypted_password='rotated' where id=$1", [
+    actor,
+  ]);
   assert.equal(await operatorStatus(), "unassigned");
-  await assert.rejects(run("update private.recovery_admins set factor_id=$1", [admin.factor]), /authenticator/);
-  await run("insert into auth.mfa_factors values($1,$2,'totp','verified')", [admin.factor,actor]);
+  await assert.rejects(
+    run("update private.recovery_admins set factor_id=$1", [admin.factor]),
+    /authenticator/,
+  );
+  await run("insert into auth.mfa_factors values($1,$2,'totp','verified')", [
+    admin.factor,
+    actor,
+  ]);
   await run("update private.recovery_admins set factor_id=$1", [admin.factor]);
   assert.equal(await operatorStatus(), "locked");
-  await run("insert into auth.sessions(id,user_id) values($1,$2)",[ticket,actor]);
-  await run("select set_config('app.session',$1,false),set_config('app.aal','aal2',false)",[ticket]);
+  await run("insert into auth.sessions(id,user_id) values($1,$2)", [
+    ticket,
+    actor,
+  ]);
+  await run(
+    "select set_config('app.session',$1,false),set_config('app.aal','aal2',false)",
+    [ticket],
+  );
   assert.equal(await operatorStatus(), "authorized");
   await run("update private.recovery_admins set factor_id=null");
   assert.equal(await operatorStatus(), "unassigned");
-  assert.equal(await command("list",admin),false);
-  assert.equal(await command("list",{actor}),false);
+  assert.equal(await command("list", admin), false);
+  assert.equal(await command("list", { actor }), false);
   await run("update private.recovery_admins set factor_id=$1", [admin.factor]);
-  await run("select set_config('app.session','',false),set_config('app.aal','',false)");
-  console.log("Dedicated operator, password rotation, MFA, isolation and revocation passed.");
-  const hash = "a".repeat(64), session = "b".repeat(64);
+  await run(
+    "select set_config('app.session','',false),set_config('app.aal','',false)",
+  );
+  console.log(
+    "Dedicated operator, password rotation, MFA, isolation and revocation passed.",
+  );
+  const hash = "a".repeat(64),
+    session = "b".repeat(64);
   await run("set role service_role");
   assert.equal(await command("list", { actor: a }), false);
   assert.equal(await command("list", { ...admin, factor: uid() }), false);
   assert.equal(await command("factor", { actor: admin.actor }), admin.factor);
-  for (const [i, scenario] of ["success","lock","expire","revoke","reject","change"].entries()) {
+  for (const [i, scenario] of [
+    "success",
+    "lock",
+    "expire",
+    "revoke",
+    "reject",
+    "change",
+  ].entries()) {
     const subject = uid();
-    const input = { email: "student" + i + "@chitkara.edu.in", source: "local" };
+    const input = {
+      email: "student" + i + "@chitkara.edu.in",
+      source: "local",
+    };
     await run("reset role");
-    await run("insert into auth.users values($1,$2)", [subject,input.email]);
+    await run("insert into auth.users values($1,$2)", [subject, input.email]);
     await run("set role service_role");
-    for (let attempt=0; attempt<4; attempt++)
-      assert.equal(await command("request",input), attempt<3);
-    const rows = await command("list", {...admin,search:input.email});
-    assert.equal(rows.length,1);
-    const params = {...admin,id:rows[0].id};
-    assert.equal(await command("issue",{...params,hash}),false);
-    if (scenario==="reject") {
-      assert.equal(await command("reject",params),true);
-      assert.equal(await command("approve",params),false);
+    for (let attempt = 0; attempt < 4; attempt++)
+      assert.equal(await command("request", input), attempt < 3);
+    const rows = await command("list", { ...admin, search: input.email });
+    assert.equal(rows.length, 1);
+    const params = { ...admin, id: rows[0].id };
+    assert.equal(await command("issue", { ...params, hash }), false);
+    if (scenario === "reject") {
+      assert.equal(await command("reject", params), true);
+      assert.equal(await command("approve", params), false);
       continue;
     }
-    assert.equal(await command("approve",params),true);
-    assert.equal(await command("issue",{...params,hash}),input.email);
-    assert.equal(await command("issue",{...params,hash}),false);
-    const redeem = () => command("redeem",{...input,hash,session});
-    assert.equal(await redeem(),false);
-    assert.equal(await command("sent",params),true);
+    assert.equal(await command("approve", params), true);
+    assert.equal(await command("issue", { ...params, hash }), input.email);
+    assert.equal(await command("issue", { ...params, hash }), false);
+    const redeem = () => command("redeem", { ...input, hash, session });
+    assert.equal(await redeem(), false);
+    assert.equal(await command("sent", params), true);
     assert.ok(!JSON.stringify(await command("list", admin)).includes(hash));
-    if (scenario==="expire" || scenario==="change") {
+    if (scenario === "expire" || scenario === "change") {
       await run("reset role");
-      if (scenario==="expire")
-        await run("update private.recoveries set expires_at=now() where id=$1",[params.id]);
-      else await run("update auth.users set encrypted_password='changed' where id=$1",[subject]);
+      if (scenario === "expire")
+        await run(
+          "update private.recoveries set expires_at=now() where id=$1",
+          [params.id],
+        );
+      else
+        await run(
+          "update auth.users set encrypted_password='changed' where id=$1",
+          [subject],
+        );
       await run("set role service_role");
     }
-    if (scenario==="lock") for (let j=0;j<5;j++)
-      assert.equal(await command("redeem",{...input,hash:session,session}),false);
-    if (scenario==="revoke") assert.equal(await command("revoke",params),true);
-    assert.equal(await redeem(),scenario==="success");
-    assert.equal(await redeem(),false);
-    if (scenario==="success") {
-      assert.equal(await command("valid",{hash:session}),true);
-      assert.equal(await command("consume",{hash:session}),subject);
-      assert.equal(await command("consume",{hash:session}),false);
+    if (scenario === "lock")
+      for (let j = 0; j < 5; j++)
+        assert.equal(
+          await command("redeem", { ...input, hash: session, session }),
+          false,
+        );
+    if (scenario === "revoke")
+      assert.equal(await command("revoke", params), true);
+    assert.equal(await redeem(), scenario === "success");
+    assert.equal(await redeem(), false);
+    if (scenario === "success") {
+      assert.equal(await command("valid", { hash: session }), true);
+      assert.equal(await command("consume", { hash: session }), subject);
+      assert.equal(await command("consume", { hash: session }), false);
     }
     await run("reset role");
     await run("delete from auth.users where id=$1", [subject]);
     await run("set role service_role");
   }
   await run("reset role");
-  await run("delete from auth.users where id=$1 or email='student4@chitkara.edu.in'",[admin.actor]);
-  console.log("Recovery roles, transitions, rate limits, expiry, revocation and replay passed.");
+  await run(
+    "delete from auth.users where id=$1 or email='student4@chitkara.edu.in'",
+    [admin.actor],
+  );
+  console.log(
+    "Recovery roles, transitions, rate limits, expiry, revocation and replay passed.",
+  );
   await assert.rejects(
     run("insert into auth.users values($1,'bad@example.com')", [uid()]),
     /chitkara/,

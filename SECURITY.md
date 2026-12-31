@@ -14,4 +14,10 @@ Report suspected issues privately to the repository owner. Supply the route, bui
 
 Server Actions validate inputs and rely on Next origin enforcement. PostgreSQL uses parameterized calls, fixed search paths for new privileged functions and deny-by-default table access. The server contacts configured Supabase origins only. Keep Realtime private channel authorization enabled. The [Supabase advisor](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) flags authenticated access to security-definer functions. Check each grant against its intended RPC client before changing it. Never grant recovery_command to browser roles.
 
+### Access review
+
+- A read-only hosted catalog check found twelve public security-definer functions. Anonymous callers had execute permission on zero. Ten authenticated RPCs reference the caller's ID. The two restricted functions, `account_storage` and `recovery_command`, deny ordinary client roles. The [advisor warning](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) warrants review whenever signatures or grants change.
+- The four private recovery tables have RLS enabled and no browser CRUD grants. Their missing-policy advisory reflects deliberate default denial. The test suite checks both the function allowlist and the private table privileges after applying migrations.
+- These catalog checks verify grants. The synthetic cross-user tests exercise authorization behavior. Run both after migrations.
+
 Open gates include hosted security review and [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) availability. No paid setting was enabled. Recovery remains disabled on production by operator choice. This review covers the controls listed above.
