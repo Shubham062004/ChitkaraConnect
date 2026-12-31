@@ -20,6 +20,14 @@ npx.cmd vercel api /v13/deployments/chitkaraconnect.vercel.app | npm.cmd run ver
 - During an incident, record the first failure time, deployment SHA, symptom, and provider status. Use error codes, aggregate counts and request IDs. Keep passwords, recovery credentials, tokens, personal identifiers and private messages out of incident notes.
 - If a recent application deployment caused the issue, use Vercel to promote the previous healthy build after confirming schema compatibility. Use a tested forward migration for a database correction.
 
+## Hosted staging tests
+
+Use only ChitConnect Staging in Mumbai. The connector assigned migration timestamps on application. Compare migration names and order before future updates to avoid replaying SQL. Keep recovery disabled on staging and never copy production identities or credentials.
+
+Supply the staging publishable key as STAGING_PUBLISHABLE_KEY in the current shell and run `npm run test:staging`. The script pins the staging URL and checks email auto-confirmation before signup. Each run intentionally seeds three synthetic accounts with random passwords, sample JPEGs and one group. It signs out and retains the fixtures. Check quotas before repeating. No service credentials are required.
+
+The script checks student access, private data isolation, direct and group messaging and Realtime. It measures inbox latency with five warm-up pairs and 40 measured pairs, alternating the order of concurrent calls and a shared request. This measures the hosted API from the test machine.
+
 ## Isolated messaging regression
 
 With local Supabase on port 54321 and migrations applied, build with the local publishable key and local API URL as described in [the operator test instructions](recovery.md). Run `npm run test:chat` with the same environment. Three disposable accounts exercise an accepted request, Realtime delivery, private photos, a Storage download and restore with checksum comparison, and group membership. The test server listens on loopback port 39489. The script removes its own accounts and objects in cleanup.

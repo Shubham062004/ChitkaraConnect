@@ -16,7 +16,7 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 - `59db1f1` added database contract tests. Supabase Free has no managed project backups. `c2aab52` added the [encrypted backup drill](operations.md#encrypted-backups-on-supabase-free) with synthetic data. Production still needs an external repository, direct database access and a verified backup.
 - `f226e95` fixed the welcome link and added guest touch target checks at 360, 390 and 430 px. See the [hosted security review](../SECURITY.md#hosted-v200-review) and [local comparison](architecture.md#performance).
 - Confirm production backup retention and alert delivery. The [scheduled uptime check](https://github.com/Shubham062004/ChitkaraConnect/actions/runs/52999777343) passed without triggering an alert.
-- An isolated hosted comparison needs a staging backend. No separate Supabase project, branch or Vercel Preview database URL was visible during review.
+- `1031c30` recorded the security review. The separate free Mumbai staging project has all ten migrations applied in order. No users, profiles, conversations, groups, messages or Storage objects existed before testing. Email confirmation is off. See [staging tests](operations.md#hosted-staging-tests).
 
 ## 2.1.0 through 2.9.0
 
