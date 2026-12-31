@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { LogoutButton } from "./sign-out";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -7,6 +9,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  KeyRound,
   Loader2,
   PauseCircle,
   Trash2,
@@ -40,7 +43,33 @@ export function AccountSettings() {
       <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
         Account
       </p>
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#171326]/90 divide-y divide-white/10">
+      <div className="rounded-2xl border border-white/10 [&>:first-child]:rounded-t-2xl [&>:last-child]:rounded-b-2xl bg-[#171326]/90 divide-y divide-white/10">
+        <Link
+          href="/profile/password"
+          className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-white/[0.04]"
+        >
+          <span
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-purple-500/15 text-purple-300"
+            aria-hidden
+          >
+            <KeyRound size={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-zinc-100">
+              Change password
+            </span>
+            <span className="block text-xs text-zinc-400">
+              Set a new password
+            </span>
+          </span>
+          <ChevronRight
+            size={18}
+            className="shrink-0 text-zinc-500"
+            aria-hidden
+          />
+        </Link>
+        <LogoutButton accountRow />
+        <LogoutButton accountRow everywhere />
         <button
           type="button"
           onClick={() => open("deactivate")}
@@ -60,7 +89,11 @@ export function AccountSettings() {
               Hide your profile and chats until you log back in
             </span>
           </span>
-          <ChevronRight size={18} className="shrink-0 text-zinc-500" aria-hidden />
+          <ChevronRight
+            size={18}
+            className="shrink-0 text-zinc-500"
+            aria-hidden
+          />
         </button>
 
         <button
@@ -82,7 +115,11 @@ export function AccountSettings() {
               Permanently remove your profile, photos and chats
             </span>
           </span>
-          <ChevronRight size={18} className="shrink-0 text-rose-400/60" aria-hidden />
+          <ChevronRight
+            size={18}
+            className="shrink-0 text-rose-400/60"
+            aria-hidden
+          />
         </button>
       </div>
 
@@ -97,7 +134,11 @@ export function AccountSettings() {
               }
               aria-hidden
             >
-              {deleting ? <AlertTriangle size={22} /> : <PauseCircle size={22} />}
+              {deleting ? (
+                <AlertTriangle size={22} />
+              ) : (
+                <PauseCircle size={22} />
+              )}
             </span>
           </div>
           <h2 className="text-xl font-bold">{title}</h2>
@@ -153,7 +194,9 @@ export function AccountSettings() {
                     <button
                       type="button"
                       className="icon absolute inset-y-0 right-1 my-auto text-zinc-400 hover:text-zinc-200"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                       onClick={() => setShowPassword((prev) => !prev)}
                     >
                       {showPassword ? (
@@ -166,8 +209,8 @@ export function AccountSettings() {
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium text-zinc-200">
                   <span>
-                    Type <span className="font-mono text-rose-300">DELETE</span> to
-                    confirm
+                    Type <span className="font-mono text-rose-300">DELETE</span>{" "}
+                    to confirm
                   </span>
                   <input
                     className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-3 text-base font-normal text-white placeholder:text-zinc-500 focus:border-rose-400/70 focus:outline-none focus:ring-2 focus:ring-rose-500/25"
@@ -186,7 +229,11 @@ export function AccountSettings() {
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-200"
               >
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
+                <AlertCircle
+                  size={16}
+                  className="mt-0.5 shrink-0"
+                  aria-hidden
+                />
                 <span>{error}</span>
               </p>
             )}
