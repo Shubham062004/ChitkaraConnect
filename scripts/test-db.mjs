@@ -12,7 +12,7 @@ try {
   await db.exec(`
  create role authenticated; create role service_role bypassrls; create role anon;
  create schema auth; create schema storage; create schema realtime;
- create table auth.users(id uuid primary key,email text,is_anonymous boolean default false);
+ create table auth.users(id uuid primary key,email text,is_anonymous boolean default false,encrypted_password text);
  create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null default now());
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.id',true),'')::uuid$$;
  create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id', nullif(current_setting('app.session',true),''))$$;
@@ -31,6 +31,71 @@ try {
     .sort()) {
     await db.exec(await readFile(directory + "/" + file, "utf8"));
   }
+  const command = async (op, args) => (await run(
+    "select public.recovery_command($1,$2::jsonb) as value", [op, JSON.stringify(args)]
+  ))[0].value;
+  for (const role of ["anon","authenticated"]) {
+    await run("set role " + role);
+    await assert.rejects(command("list", {}), /permission denied/);
+    await assert.rejects(run("select * from private.recoveries"), /permission denied/);
+    await run("reset role");
+  }
+  const admin = { actor: uid(), factor: uid() };
+  await run("insert into auth.users values($1,'operator@chitkara.edu.in')", [admin.actor]);
+  await run("insert into private.recovery_admins values($1,$2)", [admin.actor, admin.factor]);
+  const hash = "a".repeat(64), session = "b".repeat(64);
+  await run("set role service_role");
+  assert.equal(await command("list", { actor: a }), false);
+  assert.equal(await command("list", { ...admin, factor: uid() }), false);
+  assert.equal(await command("factor", { actor: admin.actor }), admin.factor);
+  for (const [i, scenario] of ["success","lock","expire","revoke","reject","change"].entries()) {
+    const subject = uid();
+    const input = { email: "student" + i + "@chitkara.edu.in", source: "local" };
+    await run("reset role");
+    await run("insert into auth.users values($1,$2)", [subject,input.email]);
+    await run("set role service_role");
+    for (let attempt=0; attempt<4; attempt++)
+      assert.equal(await command("request",input), attempt<3);
+    const rows = await command("list", {...admin,search:input.email});
+    assert.equal(rows.length,1);
+    const params = {...admin,id:rows[0].id};
+    assert.equal(await command("issue",{...params,hash}),false);
+    if (scenario==="reject") {
+      assert.equal(await command("reject",params),true);
+      assert.equal(await command("approve",params),false);
+      continue;
+    }
+    assert.equal(await command("approve",params),true);
+    assert.equal(await command("issue",{...params,hash}),input.email);
+    assert.equal(await command("issue",{...params,hash}),false);
+    const redeem = () => command("redeem",{...input,hash,session});
+    assert.equal(await redeem(),false);
+    assert.equal(await command("sent",params),true);
+    assert.ok(!JSON.stringify(await command("list", admin)).includes(hash));
+    if (scenario==="expire" || scenario==="change") {
+      await run("reset role");
+      if (scenario==="expire")
+        await run("update private.recoveries set expires_at=now() where id=$1",[params.id]);
+      else await run("update auth.users set encrypted_password='changed' where id=$1",[subject]);
+      await run("set role service_role");
+    }
+    if (scenario==="lock") for (let j=0;j<5;j++)
+      assert.equal(await command("redeem",{...input,hash:session,session}),false);
+    if (scenario==="revoke") assert.equal(await command("revoke",params),true);
+    assert.equal(await redeem(),scenario==="success");
+    assert.equal(await redeem(),false);
+    if (scenario==="success") {
+      assert.equal(await command("valid",{hash:session}),true);
+      assert.equal(await command("consume",{hash:session}),subject);
+      assert.equal(await command("consume",{hash:session}),false);
+    }
+    await run("reset role");
+    await run("delete from auth.users where id=$1", [subject]);
+    await run("set role service_role");
+  }
+  await run("reset role");
+  await run("delete from auth.users where id=$1 or email='student4@chitkara.edu.in'",[admin.actor]);
+  console.log("Recovery roles, transitions, rate limits, expiry, revocation and replay passed.");
   await assert.rejects(
     run("insert into auth.users values($1,'bad@example.com')", [uid()]),
     /chitkara/,
