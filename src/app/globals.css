@@ -160,6 +160,12 @@ h2 {
   flex: 1;
   padding: 0 16px 12px;
 }
+@media (forced-colors: none) {
+  .screen {
+    scrollbar-width: thin;
+    scrollbar-color: #9472cf #171326;
+  }
+}
 .screen > header {
   min-height: 74px;
   display: flex;
