@@ -20,6 +20,12 @@ npx.cmd vercel api /v13/deployments/chitkaraconnect.vercel.app | npm.cmd run ver
 - During an incident, record the first failure time, deployment SHA, symptom, and provider status. Use error codes, aggregate counts and request IDs. Keep passwords, recovery credentials, tokens, personal identifiers and private messages out of incident notes.
 - If a recent application deployment caused the issue, use Vercel to promote the previous healthy build after confirming schema compatibility. Use a tested forward migration for a database correction.
 
+### Windows uptime alerts
+
+Run `powershell.exe -NoProfile -File scripts/check-uptime.ps1 -TestDelivery` while signed in. This reads the latest completed hosted workflow, sends a labeled test locally and checks Windows notification history for the unique test tag. It does not trigger a production failure or send email.
+
+Without the switch, the script notifies on failure, a gap of more than four hours, or a failure to retrieve status. Run it periodically under the interactive user with Task Scheduler. Use a reviewed copy outside the working tree. The PC must be on, signed in, connected and able to show PowerShell notifications. A successful test proves local notification delivery only.
+
 ## Hosted staging tests
 
 Use only ChitConnect Staging in Mumbai. The connector assigned migration timestamps on application. Compare migration names and order before future updates to avoid replaying SQL. Keep recovery disabled on staging and never copy production identities or credentials.
