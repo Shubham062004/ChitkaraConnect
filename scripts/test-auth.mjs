@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import { policy } from "../src/lib/policy.ts";
+const rules = policy("sample", "https://example.invalid/path", false);
+assert.match(rules, /'nonce-sample'/);
+assert.match(rules, /wss:\/\/example.invalid/);
+assert.doesNotMatch(rules, /unsafe-eval|invalid\/path/);
+assert.match(rules, /frame-ancestors 'none'/);
 import { loginError, signUp } from "../src/lib/auth-feedback.ts";
 import { routeFor } from "../src/lib/access.ts";
 import {

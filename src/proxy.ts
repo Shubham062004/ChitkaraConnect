@@ -1,10 +1,24 @@
+import { policy } from "@/lib/policy";
 import { resetCookie, routeFor, type Access } from "@/lib/access";
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { campus, isConfigured } from "@/lib/schema";
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = policy(
+    nonce,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NODE_ENV === "development",
+  );
+  request.headers.set("Content-Security-Policy", csp);
+  const forward = () => {
+    const result = NextResponse.next({ request });
+    result.headers.set("Content-Security-Policy", csp);
+    result.headers.set("Cache-Control", "private, no-store");
+    return result;
+  };
+  let response = forward();
 
   const path = request.nextUrl.pathname;
   const navigate = (access: Access) => {
@@ -38,7 +52,7 @@ export async function proxy(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll(values) {
           values.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = forward();
           values.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );

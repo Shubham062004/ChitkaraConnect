@@ -1,0 +1,17 @@
+# Security review for V2 development
+
+Report suspected issues privately to the repository owner. Supply the route, build and sanitized behavior. Exclude credentials, screenshots of messages and student data. Use isolated test accounts only.
+
+| Area | Priority | Control and supporting check |
+| --- | --- | --- |
+| Account recovery | High | No service secrets in the client. Admin UUID allowlist and pinned authenticator, fresh sign-in, fixed operations, audit events, row locks and one-time digests. PGlite checks grants and replay. Local Supabase accepted a new TOTP factor and denied a second password-only session, then denied the original session on revocation. Two concurrent local PostgreSQL clients produced one success for redemption and consumption. |
+| Private conversations | High | Membership and explicit recipient consent enforced by policies and RPCs. Synthetic third-user reads, writes, group joins and object policies run in npm test. |
+| Framing and script injection | Medium | V1 had no explicit frame or script policy. Per-request script nonces, frame denial, origin-specific connections and no sniffing. Inline styles support crop and motion libraries. |
+| Account discovery | Medium | Generic duplicate and recovery feedback, rate limits and identical public recovery messages. Instant signup still exposes success and cannot establish mailbox ownership. |
+| Session abuse | Medium | Reauthentication on sensitive actions. Global sign-out and admin password change invalidated refresh in local Auth. Existing access tokens can survive until expiry. |
+| Uploads | Medium | Server actions decode and re-encode JPEG within byte and pixel limits. Public avatar URLs are public by design. Direct Storage clients are subject to bucket and RLS checks, which cannot inspect image bytes. |
+| Dependency review | Medium | Initial npm audit found two moderate development advisories in the ESLint dependency tree, no high or critical. Check the current lockfile in CI. |
+
+Server Actions validate inputs and rely on Next origin enforcement. PostgreSQL uses parameterized calls, fixed search paths for new privileged functions and deny-by-default table access. The server contacts configured Supabase origins only. Keep Realtime private channel authorization enabled. The [Supabase advisor](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) flags authenticated access to security-definer functions. Check each grant against its intended RPC client before changing it. Never grant recovery_command to browser roles.
+
+Open gates include hosted security review and [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) availability. No paid setting was enabled. Recovery remains disabled on production by operator choice. This review covers the controls listed above.
