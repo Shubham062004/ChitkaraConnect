@@ -6,6 +6,12 @@ Use local Supabase with synthetic accounts for development. Link Vercel Preview 
 
 Before tagging a release, compare the candidate SHA, passing GitHub checks, and the production deployment SHA. Repeat the read-only production smoke checks and the synthetic acceptance suite on the isolated stack. Keep production password recovery disabled until the dedicated operator has completed MFA enrollment and authorization.
 
+Run the following from the linked project in PowerShell before tagging. The check requires the final package version, a completed implementation checklist, a clean synchronized main branch, successful Verify jobs and a matching production deployment. It is read-only.
+
+```powershell
+npx.cmd vercel api /v13/deployments/chitkaraconnect.vercel.app | npm.cmd run verify:release
+```
+
 ## Monitoring and response
 
 - **Availability** runs hourly and on demand in GitHub Actions. It checks the public welcome and login pages and reports only the path and HTTP status. GitHub may delay scheduled jobs.
