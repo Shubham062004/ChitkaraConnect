@@ -1,11 +1,16 @@
 import { notFound } from "next/navigation";
-import { current } from "@/lib/server";
+import { operator } from "@/lib/operator";
 import { command, recoveryEnabled } from "@/lib/recovery";
 import { Queue } from "./queue";
 
 export default async function PasswordRequests() {
-  const { profile } = await current();
-  if (!recoveryEnabled() || !(await command("factor", { actor: profile.id })))
+  const user = await operator();
+  if (
+    !recoveryEnabled() ||
+    !user?.authorized ||
+    (await command("factor", { actor: user.id })) !==
+      process.env.RECOVERY_ADMIN_FACTOR_ID
+  )
     notFound();
   return <Queue />;
 }

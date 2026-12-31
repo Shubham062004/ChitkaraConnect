@@ -53,6 +53,17 @@ export async function proxy(request: NextRequest) {
   // Actions check their own user and input. Never replay a form POST as a redirect.
   if (request.method !== "GET" && request.method !== "HEAD") return response;
   if (!user || !campus.safeParse(user.email).success) return navigate("guest");
+  if (user.id === process.env.RECOVERY_ADMIN_USER_ID) {
+    response.headers.set("Cache-Control", "private, no-store");
+    if (path === "/admin/login" || path === "/admin/password-requests")
+      return response;
+    const redirect = NextResponse.redirect(
+      new URL("/admin/login", request.url),
+    );
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
   let data: {
     onboarding_complete: boolean | null;
     deactivated_at?: string | null;

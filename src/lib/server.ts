@@ -43,6 +43,7 @@ export const account = cache(async () => {
   if (error) throw new Error("Could not load your profile.");
   if (data?.deactivated_at) return null;
   return {
+    id: user.id,
     email: user.email!,
     profile: data?.onboarding_complete ? person.parse(data) : null,
   };

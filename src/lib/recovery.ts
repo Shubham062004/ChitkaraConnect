@@ -2,14 +2,15 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
-import { isConfigured } from "./schema";
+import { enabled } from "./operator";
 
 export function recoveryEnabled() {
-  return isConfigured() && Boolean(process.env.SUPABASE_RECOVERY_SECRET_KEY);
+  return enabled();
 }
 
 export function isolatedAuth(privileged = false) {
-  if (privileged && !recoveryEnabled()) throw new Error("Recovery is disabled.");
+  if (privileged && !recoveryEnabled())
+    throw new Error("Recovery is disabled.");
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     privileged

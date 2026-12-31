@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import { SignOut } from "@/app/(app)/profile/sign-out";
 import { review, type Review } from "./actions";
 import "@/components/form.css";
 
@@ -23,9 +23,7 @@ export function Queue() {
   const [notice, setNotice] = useState("");
   return (
     <main className="account max-w-xl mx-auto">
-      <Link href="/profile" className="secondary">
-        Back to Profile
-      </Link>
+      <SignOut />
       <h1>Password requests</h1>
       <form
         method="post"

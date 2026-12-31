@@ -14,6 +14,7 @@ import sharp from "sharp";
 import { headers } from "next/headers";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
+import { configuredOperator, operator } from "@/lib/operator";
 import { account } from "@/lib/server";
 import { command, isolatedAuth, recoveryEnabled } from "@/lib/recovery";
 import { allowAttempt } from "@/lib/attempts";
@@ -45,6 +46,7 @@ export async function login(input: unknown) {
     password: parsed.data.password,
   });
   if (error) return loginError(error);
+  if (configuredOperator(data.user.id)) return { destination: "/admin/login" };
   let profile: {
     onboarding_complete: boolean | null;
     deactivated_at?: string | null;
@@ -91,7 +93,8 @@ export async function signup(input: unknown) {
 
 export async function changePassword(form: FormData) {
   const user = await account();
-  if (!user?.profile) return "Log in to change your password.";
+  if (!user || (!user.profile && (await operator())?.state !== "initial"))
+    return "Log in to change your password.";
   const values = passwordPair.safeParse(Object.fromEntries(form));
   if (!values.success) return values.error.issues[0].message;
   const password = form.get("current");
@@ -110,7 +113,7 @@ export async function changePassword(form: FormData) {
   const proof = await auth.signInWithPassword({ email: user.email, password });
   if (proof.error) return "Check your current password and try again.";
   try {
-    if (proof.data.user.id !== user.profile.id) return "Log in again.";
+    if (proof.data.user.id !== user.id) return "Log in again.";
     const { error } = await auth.updateUser({
       password: values.data.password,
       current_password: password,

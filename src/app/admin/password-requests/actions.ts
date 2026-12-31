@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { account } from "@/lib/server";
+import { operator } from "@/lib/operator";
 import {
   command,
   digest,
@@ -49,13 +49,14 @@ export async function review(data: unknown): Promise<Review> {
   };
   try {
     const parsed = input.safeParse(data);
-    const user = await account();
-    if (!parsed.success || !user?.profile) return invalid;
+    const user = await operator();
+    if (!parsed.success || !user?.authorized) return invalid;
     const { password, code, op, id, ...view } = parsed.data;
-    const actor = user.profile.id;
+    const actor = user.id;
     const factor = await command("factor", { actor });
     if (
       typeof factor !== "string" ||
+      factor !== process.env.RECOVERY_ADMIN_FACTOR_ID ||
       !(await command("limit", { bucket: "review:" + actor }))
     )
       return invalid;
