@@ -1,4 +1,5 @@
 """Run only inside the isolated test-restore.mjs drill."""
+from datetime import datetime, timedelta
 import hashlib
 import io
 import json
@@ -40,6 +41,33 @@ with tempfile.TemporaryDirectory() as repo:
     assert not json.loads(subprocess.check_output(cli + ["snapshots", "--json"]))
     # Reserve stdout exclusively for pg_restore in the parent process.
     backup(repo, producer + ["ok"])
+    # Model a five-week history in the disposable encrypted repository.
+    # Read the actual snapshot time so crossing midnight cannot shift the test.
+    snapshots = cli + ["snapshots", "--json"]
+    current = json.loads(subprocess.check_output(snapshots))[0]
+    now = datetime.fromisoformat(current["time"]).astimezone()
+    for days in [1, 2, 3, 4, 5, 6, 7, 14, 21, 28, 35]:
+        stamp = (now - timedelta(days=days)).strftime("%Y-%m-%d 12:00:00")
+        subprocess.run(cli + [
+            "backup", "--stdin", "--stdin-filename", "chitconnect.zip",
+            "--tag", "chitconnect", "--time", stamp,
+        ], input=b"retention fixture", stdout=subprocess.DEVNULL, check=True)
+    policy = cli + [
+        "forget", "--tag", "chitconnect", "--keep-daily", "7",
+        "--keep-weekly", "4", "--dry-run", "--json",
+    ]
+    groups = json.loads(subprocess.check_output(policy))
+    assert len(groups) == 1
+    kept = groups[0]["keep"]
+    expired = groups[0]["remove"]
+    def age(item):
+        stamp = datetime.fromisoformat(item["time"]).astimezone()
+        return (now.date() - stamp.date()).days
+
+    assert set(range(7)) | {14, 21} <= {age(item) for item in kept}
+    assert {28, 35} <= {age(item) for item in expired}
+    assert len(json.loads(subprocess.check_output(snapshots))) == 12
+    print("Verified seven daily and four weekly retention rules without deletion.", file=sys.stderr)
     read = cli + ["dump", "latest", "/chitconnect.zip"]
     denied = subprocess.run(read, env={**os.environ, "RESTIC_PASSWORD": "wrong"},
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)

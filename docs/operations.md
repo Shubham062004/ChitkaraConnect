@@ -46,7 +46,7 @@ The production dashboard reports no managed backups on Free. Use [restic](https:
 4. Run daily when quota allows. Review snapshot dates with `restic -r "$env:CHIT_BACKUP_DIR" snapshots`. Target seven daily and four weekly copies. Preview retention with `restic -r "$env:CHIT_BACKUP_DIR" forget --tag chitconnect --keep-daily 7 --keep-weekly 4 --dry-run`. Review before any deletion. Disconnect and secure the drive after each run.
 5. For a drill, use `restic -r "$env:CHIT_BACKUP_DIR" restore SNAPSHOT_ID --target PRIVATE_DIRECTORY` only on an isolated encrypted volume. Inspect database.dump with pg_restore. Restore selectively into a compatible environment with matching roles and extensions. Reconcile managed Auth and Storage schemas before importing. Re-upload each numbered object using manifest.json for bucket, path, type and ownership. Verify sizes and SHA-256. Keep recovery disabled and invalidate restored sessions and outstanding credentials. Provider configuration, global roles and Vault keys require separate recovery plans.
 
-Run `npm run test:backup` on the local Docker stack with restic and Python on PATH. It uses a disposable database and synthetic object bytes, checks rejection of a changing inventory and incorrect password, and restores the decrypted dump. This does not prove production connectivity, scheduling or retention.
+Run `npm run test:backup` on the local Docker stack with restic and Python on PATH. It uses a disposable database and synthetic object bytes, checks rejection of a changing inventory and incorrect password, previews retention against five weeks of dated fixtures, and restores the decrypted dump. This does not prove production connectivity, scheduling or retention.
 
 ## Backups and restore drill
 

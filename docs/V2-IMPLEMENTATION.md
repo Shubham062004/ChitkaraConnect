@@ -13,10 +13,10 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 
 - `017afaa` documented production recovery activation. `d3ee6ae` recorded the observed MFA session and admin route responses. The operator still needs to verify the review result privately.
 - `fb225d9` published the approved roadmap. The SQL suite now checks API responses with the app's validation schemas.
-- `59db1f1` added database contract tests. Supabase Free has no managed project backups. `c2aab52` added the [encrypted backup drill](operations.md#encrypted-backups-on-supabase-free) with synthetic data. Production still needs an external repository, direct database access and a verified backup.
+- `59db1f1` added database contract tests. Supabase Free has no managed project backups. `c2aab52` added the [encrypted backup drill](operations.md#encrypted-backups-on-supabase-free) with synthetic data. A dry-run retention test covers seven daily and four weekly snapshots. Production still needs an approved repository, direct database access and a verified backup.
 - `f226e95` fixed the welcome link and added guest touch target checks at 360, 390 and 430 px. See the [hosted security review](../SECURITY.md#hosted-v200-review) and [local comparison](architecture.md#performance).
 - Confirm production backup retention and alert delivery. The [scheduled uptime check](https://github.com/Shubham062004/ChitkaraConnect/actions/runs/52999777343) passed without triggering an alert.
-- `1031c30` recorded the security review. The separate free Mumbai staging project has all ten migrations applied in order. No users, profiles, conversations, groups, messages or Storage objects existed before testing. Email confirmation is off. See [staging tests](operations.md#hosted-staging-tests).
+- `1031c30` recorded the security review. The separate free Mumbai staging project has all ten migrations applied in order. No users, profiles, conversations, groups, messages or Storage objects existed before testing. Email confirmation is off. `95400ec` added [staging tests](operations.md#hosted-staging-tests). In 40 paired samples, concurrent inbox calls measured 127.54 ms median and 284.43 ms p95. A shared call measured 123.97 ms median and 242.96 ms p95. Six synthetic users remain from two test runs.
 
 ## 2.1.0 through 2.9.0
 
