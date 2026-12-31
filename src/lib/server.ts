@@ -28,6 +28,10 @@ export async function server() {
   );
 }
 
+// Share the authenticated inbox response between the app shell and the room
+// for the current render. React gives each request its own cache.
+export const readInbox = cache(async () => (await server()).rpc("inbox"));
+
 export const account = cache(async () => {
   if (!isConfigured()) return null;
   const db = await server();

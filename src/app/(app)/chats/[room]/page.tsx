@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
-import { current, server } from "@/lib/server";
+import { current, readInbox, server } from "@/lib/server";
 import { inboxSchema } from "@/lib/inbox";
 import { message, limit } from "@/lib/messages";
 import { Thread } from "./thread";
@@ -11,7 +11,7 @@ export default async function Room({ params }: PageProps<"/chats/[room]">) {
   const { profile } = await current();
   const db = await server();
   const [inbox, history] = await Promise.all([
-    db.rpc("inbox"),
+    readInbox(),
     db
       .from("messages")
       .select("*")
