@@ -22,7 +22,9 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 
 - `445772e` verified retention in a synthetic repository for V2.0.0. Production acceptance is still open.
 - `4786acb` applied only to staging. The pause-discovery SQL under `supabase/staging` is excluded from production migration pushes. Test with `npm run test:privacy`. It hides paused accounts from new decks and prevents swipes from cached cards while preserving accepted chats. Promote only after the V2.0.0 release and staged validation.
-- Profile shows Pause discovery when the database exposes the setting. The staging browser check covers keyboard activation, a fresh Discover load and resume. Production stays on the V2.0 schema.
+- `2348109` added the discovery control. Profile shows Pause discovery when the database exposes the setting. The staging browser check covers keyboard activation, a fresh Discover load and resume. Production stays on the V2.0 schema.
+
+- The staging block list exposes only accounts the caller blocked. Unblocking restores visibility of shared group messages but keeps closed conversations inaccessible. The SQL suite checks inactive profiles and unauthorized reversal.
 
 ## 2.1.0 through 2.9.0
 

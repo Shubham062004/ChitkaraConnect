@@ -26,12 +26,11 @@ try {
   }
   const staging = process.argv.includes("--staging");
   if (staging) {
-    await db.exec(
-      await readFile(
-        "supabase/staging/20270101000100_pause_discovery.sql",
-        "utf8",
-      ),
-    );
+    for (const file of (await readdir("supabase/staging"))
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      await db.exec(await readFile("supabase/staging/" + file, "utf8"));
+    }
   }
   const publicFunctions = await run(`
     select p.proname,
@@ -48,11 +47,13 @@ try {
     "deactivate_my_account",
     "deck",
     "inbox",
+    ...(staging ? ["my_blocks"] : []),
     "operator_status",
     "reactivate_my_account",
     "respond_to_chat_request",
     "send_message",
     "swipe",
+    ...(staging ? ["unblock_student"] : []),
   ];
   assert.deepEqual(
     publicFunctions.filter((f) => f.member).map((f) => f.proname),
@@ -601,6 +602,12 @@ try {
       .deactivated_at !== null,
     true,
   );
+  if (staging) {
+    await as(c);
+    assert.deepEqual(await run("select * from my_blocks()"), [
+      { user_id: b, display_name: null },
+    ]);
+  }
   // Deactivated user is hidden from deck.
   await as(a);
   assert.equal((await deck(uid())).includes(b), false);
@@ -620,6 +627,32 @@ try {
     null,
   );
   await run("reset role");
+  if (staging) {
+    await run("set role authenticated");
+    const list = () => run("select * from my_blocks()");
+    const unblock = async (id) =>
+      (await run("select unblock_student($1) ok", [id]))[0].ok;
+    await as(b);
+    assert.deepEqual(await list(), []);
+    assert.equal(await unblock(c), false);
+    await as(a);
+    assert.equal(await unblock(b), false);
+    await as(c);
+    assert.deepEqual(await list(), [{ user_id: b, display_name: "Testing" }]);
+    assert.equal(await unblock(b), true);
+    assert.equal(await unblock(b), false);
+    assert.deepEqual(await list(), []);
+    assert.ok(!(await inbox()).some((item) => item.room === third.room));
+    await assert.rejects(
+      run("select send_message($1,$2,'closed',null)", [third.room, uid()]),
+      /unavailable/,
+    );
+    assert.ok((await groupHistory()).some((row) => row.sender === b));
+    await run("reset role");
+    console.log(
+      "Private block list, owner-only unblock and closed-room protection passed.",
+    );
+  }
   await run("set role service_role");
   const owned = await run("select bucket_id,name from account_storage($1)", [
     b,
