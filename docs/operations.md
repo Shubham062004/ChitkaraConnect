@@ -24,7 +24,7 @@ npx.cmd vercel api /v13/deployments/chitkaraconnect.vercel.app | npm.cmd run ver
 
 Run `powershell.exe -NoProfile -File scripts/check-uptime.ps1 -TestDelivery` while signed in. This reads the latest completed hosted workflow, sends a labeled test locally and checks Windows notification history for the unique test tag. It does not trigger a production failure or send email.
 
-Without the switch, the script notifies on failure, a gap of more than four hours, or a failure to retrieve status. Run it periodically under the interactive user with Task Scheduler. Use a reviewed copy outside the working tree. The PC must be on, signed in, connected and able to show PowerShell notifications. A successful test proves local notification delivery only.
+Without the switch, the script notifies on failure, a gap of more than four hours, or a failure to retrieve status. Run it periodically under the interactive user with Task Scheduler. Use a reviewed copy outside the working tree. The PC must be on, signed in, connected and able to show PowerShell notifications. A successful test proves local notification delivery only. The configured Windows task is named `ChitConnect uptime`. It uses a reviewed copy in `%LOCALAPPDATA%\ChitConnect`. Inspect the last result with `Get-ScheduledTaskInfo -TaskName 'ChitConnect uptime'` and pause it with `Disable-ScheduledTask -TaskName 'ChitConnect uptime'`. Git pushes do not replace the installed copy.
 
 ## Hosted staging tests
 

@@ -116,6 +116,14 @@ For Supabase Free, see the [encrypted backup procedure](docs/operations.md#encry
 
 See the [V2 release plan](docs/V2-IMPLEMENTATION.md), [architecture notes](docs/architecture.md), [operations runbook](docs/operations.md), [contributing guide](CONTRIBUTING.md), and [changelog](CHANGELOG.md).
 
+## Staging and release status
+
+The [V2.0.0 checklist](docs/V2.0.0-IMPLEMENTATION.md) records the remaining release gates. [Hosted staging tests](docs/operations.md#hosted-staging-tests) use a separate Mumbai project with synthetic accounts.
+
+The V2.1 staging preview adds **Profile → Pause discovery** and **Blocked accounts**. Pausing hides your card from new rounds and stops swipes while leaving chats and groups available. Unblocking can expose shared group messages again. Closed direct chats stay closed. These controls require the staging schema. Keep `supabase/staging` out of production migration runs.
+
+The free [Windows monitor](docs/operations.md#windows-uptime-alerts) reads GitHub’s hosted uptime checks. It needs a signed-in PC. Production backup setup and the operator’s personal review check remain open.
+
 ## Manual acceptance checks
 
 Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.

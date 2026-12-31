@@ -1,6 +1,13 @@
 # Changelog
 
+## Staging only (target 2.1.0)
+
+- Added a discovery pause switch and server-side swipe restrictions.
+- Added a private block list and confirmed unblock flow. Previously closed direct chats stay closed.
+
 ## Unreleased (target 2.0.0)
+
+- Tested hosted staging signup, privacy, Realtime and image storage. Added a Windows uptime notification drill and synthetic backup retention checks.
 
 - Added stronger validation for new passwords, password changes with reauthentication, and logout from all devices.
 - Added manual recovery with single-use credentials, an expiring restricted session, and a dedicated administrator with TOTP. Production recovery is enabled. Administrators must reauthenticate to review requests.
