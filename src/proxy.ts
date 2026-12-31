@@ -1,4 +1,4 @@
-import { routeFor, type Access } from "@/lib/access";
+import { resetCookie, routeFor, type Access } from "@/lib/access";
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { campus, isConfigured } from "@/lib/schema";
@@ -17,6 +17,18 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   };
+  if (request.cookies.has(resetCookie)) {
+    if (
+      path !== "/change-password" &&
+      request.method !== "GET" &&
+      request.method !== "HEAD"
+    )
+      return new NextResponse(null, {
+        status: 403,
+        headers: { "Cache-Control": "no-store" },
+      });
+    return navigate("recovery");
+  }
   if (!isConfigured()) return navigate("guest");
   const db = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

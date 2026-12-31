@@ -35,13 +35,29 @@ export const credentials = z.object({
   password: z.string().min(8, "Use at least 8 characters.").max(128),
 });
 // Keep accepting V1 credentials on login. Apply this policy only when setting a password.
-export const newPassword = z.string()
+export const newPassword = z
+  .string()
   .min(12, "Use at least 12 characters.")
   .max(72, "Use at most 72 bytes.")
-  .refine(value => new TextEncoder().encode(value).length <= 72, "Use at most 72 bytes.")
-  .refine(value => !value.includes("\0") && value.trim().length >= 12 &&
-    !/^(.)\1+$|^(password|chitkara|qwerty|12345678)\d*$/i.test(value) &&
-    !value.startsWith("CC2-"), "Choose a less predictable passphrase.");
+  .refine(
+    (value) => new TextEncoder().encode(value).length <= 72,
+    "Use at most 72 bytes.",
+  )
+  .refine(
+    (value) =>
+      !value.includes("\0") &&
+      value.trim().length >= 12 &&
+      !/^(.)\1+$|^(password|chitkara|qwerty|12345678)\d*$/i.test(value) &&
+      !value.startsWith("CC2-"),
+    "Choose a less predictable passphrase.",
+  );
+export const passwordPair = z
+  .object({
+    password: newPassword,
+    confirm: z.string().max(72),
+  })
+  .refine((data) => data.password === data.confirm, "Passwords must match.");
+
 export const registration = credentials.extend({ password: newPassword });
 
 export const photo = z

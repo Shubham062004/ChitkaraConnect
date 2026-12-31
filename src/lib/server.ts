@@ -1,4 +1,5 @@
 import "server-only";
+import { resetCookie } from "./access";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -6,6 +7,7 @@ import { cache } from "react";
 import { campus, isConfigured, person } from "./schema";
 export async function server() {
   const jar = await cookies();
+  if (jar.has(resetCookie)) throw new Error("Password change required.");
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,

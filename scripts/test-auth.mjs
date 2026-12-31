@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { loginError, signUp } from "../src/lib/auth-feedback.ts";
 import { routeFor } from "../src/lib/access.ts";
-import { credentials, registration, profileFields } from "../src/lib/schema.ts";
+import {
+  credentials,
+  registration,
+  passwordPair,
+  profileFields,
+} from "../src/lib/schema.ts";
 
 import { allowAttempt } from "../src/lib/attempts.ts";
 assert.ok(allowAttempt("login", 1, 100));
@@ -28,11 +33,24 @@ assert.equal(
   false,
 );
 
-for (const password of ["test-only", " ".repeat(15), "a".repeat(20), "password12345", "é".repeat(37), "CC2-example-value"]) {
+for (const password of [
+  "test-only",
+  " ".repeat(15),
+  "a".repeat(20),
+  "password12345",
+  "é".repeat(37),
+  "CC2-example-value",
+]) {
   assert.equal(registration.safeParse({ ...input, password }).success, false);
 }
-assert.ok(registration.safeParse({ ...input, password: "A long campus phrase" }).success);
-assert.equal(credentials.safeParse({ ...input, website: "spam" }).success, false);
+assert.ok(
+  registration.safeParse({ ...input, password: "A long campus phrase" })
+    .success,
+);
+assert.equal(
+  credentials.safeParse({ ...input, website: "spam" }).success,
+  false,
+);
 
 let response;
 const auth = {
@@ -70,6 +88,7 @@ for (const path of [
   "/signup",
   "/forgot-password",
   "/admin/password-requests",
+  "/change-password",
   "/onboarding",
   "/discover",
   "/groups",
@@ -80,6 +99,10 @@ for (const path of [
   "/profile/edit",
   "/matches",
 ]) {
+  assert.equal(
+    routeFor(path, "recovery"),
+    path === "/change-password" ? null : "/change-password",
+  );
   const entry = ["/login", "/signup", "/forgot-password"].includes(path);
   assert.equal(
     routeFor(path, "guest"),
@@ -91,9 +114,22 @@ for (const path of [
   );
   assert.equal(
     routeFor(path, "complete"),
-    entry || path === "/" || path === "/onboarding" ? "/discover" : null,
+    entry ||
+      path === "/" ||
+      path === "/change-password" ||
+      path === "/onboarding"
+      ? "/discover"
+      : null,
   );
 }
+const phrase = "A long campus passphrase";
+assert.ok(
+  passwordPair.safeParse({ password: phrase, confirm: phrase }).success,
+);
+assert.equal(
+  passwordPair.safeParse({ password: phrase, confirm: "mismatch" }).success,
+  false,
+);
 const fields = { age: 16, name: "Student", hobbies: ["Art"], course: "BCA" };
 for (const age of [16, 60])
   assert.ok(profileFields.safeParse({ ...fields, age }).success);
