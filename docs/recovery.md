@@ -2,7 +2,7 @@
 
 ## Local administrator regression
 
-Run with the local Supabase Docker stack and migrations applied. Use only the loopback API URL and local CLI values for NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and TEST_PRIVATE (local secret key) in the test process. Build against that same local URL. Use `npx playwright install chromium` or set CHROME_CHANNEL to chrome for installed Chrome. Run `npm run test:operator`. The test uses ports 39483 and 39485. It checks password rotation and enrollment UI in Playwright, verifies a synthetic TOTP factor through the SDK, and exercises student recovery through Login. Both temporary accounts are removed afterward. No real administrator credentials are needed.
+Run with the local Supabase Docker stack and migrations applied. Use only the loopback API URL and local CLI values for NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and TEST_PRIVATE (local secret key) in the test process. Build against that same local URL. Use `npx playwright install chromium` or set CHROME_CHANNEL to chrome for installed Chrome. Run `npm run test:operator`. The test uses ports 39483 and 39485. It checks password rotation and enrollment UI in Playwright, verifies a synthetic TOTP factor, and exercises student recovery through Login. The enabled local deployment denies a password-only operator, opens the queue with TOTP, requires reauthentication to list a synthetic request, and denies the existing browser session after revocation. Both temporary accounts are removed afterward. No real administrator credentials are needed.
 
 ## Operator setup
 

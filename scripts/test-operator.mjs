@@ -216,6 +216,41 @@ try {
     },
   );
   await waitForApp(recoveryBase, recoveryApp);
+  step = "operator queue MFA";
+  const adminPage = await browser.newPage({
+    viewport: { width: 390, height: 812 },
+  });
+  adminPage.setDefaultTimeout(22000);
+  await adminPage.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return [url, recoveryBase].includes(origin)
+      ? route.continue()
+      : route.abort();
+  });
+  const queueUrl = recoveryBase + "/admin/password-requests";
+  await adminPage.goto(queueUrl);
+  assert.equal(adminPage.url(), recoveryBase + "/login");
+  await adminPage.getByLabel("University email").fill(email);
+  await adminPage.locator("#login-password").fill(next);
+  await adminPage.getByRole("button", { name: "Log in", exact: true }).click();
+  await adminPage.waitForURL(recoveryBase + "/admin/login");
+  await adminPage.goto(queueUrl);
+  await adminPage.getByRole("heading", { name: "404", exact: true }).waitFor();
+  await adminPage.goto(recoveryBase + "/admin/login");
+  // Wait for a new time step so we never reuse the enrollment proof.
+  const freshCode = async () => {
+    await wait(31000 - (Date.now() % 30000));
+    return totp(factor.totp.secret);
+  };
+  await adminPage.getByLabel("Authenticator code").fill(await freshCode());
+  await adminPage.getByRole("button", { name: "Verify authenticator" }).click();
+  await adminPage.waitForURL(queueUrl);
+  await adminPage.getByRole("heading", { name: "Password requests" }).waitFor();
+  await mobile(adminPage);
+  console.log(
+    "Administrator browser denied password-only access and opened the queue after TOTP.",
+  );
+  step = "student recovery";
   const studentPage = await browser.newPage({
     viewport: { width: 390, height: 812 },
   });
@@ -241,6 +276,27 @@ try {
   await requestRecovery(randomUUID() + "@chitkara.edu.in");
   await studentPage.reload();
   await requestRecovery(studentEmail);
+  step = "queue reauthentication";
+  await adminPage.getByLabel("Find a request").fill(studentEmail);
+  const review = async (secret, code) => {
+    await adminPage.getByLabel("Admin password").fill(secret);
+    await adminPage.getByLabel("Authenticator code").fill(code);
+    await adminPage.getByRole("button", { name: "Review requests" }).click();
+  };
+  await review(randomUUID(), totp(factor.totp.secret));
+  await adminPage
+    .getByText(/Check your password and a fresh authenticator code/)
+    .waitFor();
+  assert.equal(
+    await adminPage.getByText(studentEmail, { exact: true }).count(),
+    0,
+  );
+  await review(next, await freshCode());
+  await adminPage.getByText(studentEmail, { exact: true }).waitFor();
+  console.log(
+    "Queue access denied on invalid reauthentication and allowed after a fresh password and TOTP.",
+  );
+  step = "student recovery";
   const studentAuth = local().auth;
   assert.ifError(
     (
@@ -341,6 +397,16 @@ try {
   );
   assert.equal(await status(db), "unassigned");
   assert.equal(await view(), false);
+  step = "revoked browser session";
+  await adminPage.reload();
+  assert.equal(
+    await adminPage.getByRole("heading", { name: "Password requests" }).count(),
+    0,
+  );
+  assert.equal(
+    await adminPage.getByText(studentEmail, { exact: true }).count(),
+    0,
+  );
   console.log(
     "TOTP, operator grants, password-only denial and revocation passed.",
   );
