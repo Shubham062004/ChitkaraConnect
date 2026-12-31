@@ -27,3 +27,5 @@ The diagram shows the main relationships. Migration files define all constraints
 ## Performance
 
 The app uses paged message queries, bounded discovery batches, and Supabase Realtime with a refresh fallback. PostgreSQL statistics on a local synthetic authenticated render showed that the chat layout and room now share one inbox RPC per render, down from two. For end-to-end latency, measure request timings by route with the same dataset and warmed services before drawing latency conclusions.
+
+The local Supabase comparison used two synthetic students and one accepted request. After five warm-up pairs, 40 pairs alternated the order of two concurrent inbox calls and two consumers of one shared call. Both returned identical data. Median latency was 38.85 ms with two calls and 31.97 ms shared. The 95th percentiles were 99.07 ms and 55.11 ms. These timings measure loopback API calls only. Hosted rendering and network conditions still need a separate comparison.

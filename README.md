@@ -112,6 +112,8 @@ npm.cmd start
 
 `npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
 
+For Supabase Free, see the [encrypted backup procedure](docs/operations.md#encrypted-backups-on-supabase-free). The local drill uses synthetic data. Production backups require separate setup.
+
 See the [V2 release plan](docs/V2-IMPLEMENTATION.md), [architecture notes](docs/architecture.md), [operations runbook](docs/operations.md), [contributing guide](CONTRIBUTING.md), and [changelog](CHANGELOG.md).
 
 ## Manual acceptance checks

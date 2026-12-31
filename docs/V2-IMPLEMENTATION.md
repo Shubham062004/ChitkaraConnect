@@ -14,7 +14,8 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 - `017afaa` documented production recovery activation. `d3ee6ae` recorded the observed MFA session and admin route responses. The operator still needs to verify the review result privately.
 - `fb225d9` published the approved roadmap. The SQL suite now checks API responses with the app's validation schemas.
 - `59db1f1` added database contract tests. Supabase Free has no managed project backups. `c2aab52` added the [encrypted backup drill](operations.md#encrypted-backups-on-supabase-free) with synthetic data. Production still needs an external repository, direct database access and a verified backup.
-- Check guest touch targets at 360, 390 and 430 px in the public browser suite, including the visible photo picker label. Confirm hosted security, backup retention and alert delivery.
+- `f226e95` fixed the welcome link and added guest touch target checks at 360, 390 and 430 px. See the [hosted security review](../SECURITY.md#hosted-v200-review) and [local comparison](architecture.md#performance).
+- Confirm production backup retention and alert delivery. The [scheduled uptime check](https://github.com/Shubham062004/ChitkaraConnect/actions/runs/52999777343) passed without triggering an alert.
 - An isolated hosted comparison needs a staging backend. No separate Supabase project, branch or Vercel Preview database URL was visible during review.
 
 ## 2.1.0 through 2.9.0

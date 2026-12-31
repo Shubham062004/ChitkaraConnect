@@ -7,6 +7,7 @@
 - Added browser security headers, dependency and secret scanning, automated checks, and hourly public uptime monitoring.
 - Added a sender profile preview in Requests, grouped profile settings, and a themed scrollbar.
 - Shared the inbox query across the chat room and its layout.
+- Added database response validation tests, a 44 px mobile touch target check and a synthetic encrypted backup and restore drill.
 
 ## 1.0.0
 
