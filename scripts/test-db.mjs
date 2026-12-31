@@ -24,6 +24,15 @@ try {
     .sort()) {
     await db.exec(await readFile(directory + "/" + file, "utf8"));
   }
+  const staging = process.argv.includes("--staging");
+  if (staging) {
+    await db.exec(
+      await readFile(
+        "supabase/staging/20270101000100_pause_discovery.sql",
+        "utf8",
+      ),
+    );
+  }
   const publicFunctions = await run(`
     select p.proname,
       has_function_privilege('anon',p.oid,'execute') as guest,
@@ -392,6 +401,23 @@ try {
     (await run("select id from deck($1,'{}')", [r])).map((p) => p.id);
   const swipe = async (id, direction) =>
     (await run("select swipe($1,$2,$3) x", [id, direction, round]))[0].x;
+  const pause = (id, value) =>
+    run(
+      "update profiles set discovery_paused=$2 where id=$1 returning discovery_paused",
+      [id, value],
+    );
+  if (staging) {
+    assert.deepEqual(await pause(b, true), []);
+    assert.deepEqual(await pause(a, true), [{ discovery_paused: true }]);
+    assert.deepEqual(await deck(), []);
+    await assert.rejects(swipe(b, "right"), /unavailable/);
+    await as(b);
+    assert.deepEqual(await deck(), [c]);
+    await assert.rejects(swipe(a, "right"), /unavailable/);
+    await assert.rejects(swipe(a, "left"), /unavailable/);
+    await as(a);
+    await pause(a, false);
+  }
   const batch = { p_round: round, p_queued: [] };
   batchSchema.parse(batch);
   assert.throws(() =>
@@ -462,6 +488,10 @@ try {
   assert.equal((await inbox())[0].request_status, "accepted");
   await as(a);
   assert.equal((await inbox())[0].request_status, "accepted");
+  if (staging) {
+    await pause(a, true);
+    assert.equal((await inbox())[0].request_status, "accepted");
+  }
   const key = uid();
   const input = { room, id: key, body: "hey" };
   assert.throws(() => outbound.parse({ ...input, body: " " }));
@@ -471,6 +501,12 @@ try {
     .array()
     .parse(wire(await send(outbound.parse(input).id)));
   assert.equal(sent.body, input.body);
+  if (staging) {
+    await pause(a, false);
+    console.log(
+      "Discovery pause, owner-only updates, stale swipe denial and ongoing chat passed.",
+    );
+  }
   assert.equal(sent.conversation_id, room);
   assert.equal(message.parse(wire((await send(key))[0])).id, sent.id);
   await assert.rejects(

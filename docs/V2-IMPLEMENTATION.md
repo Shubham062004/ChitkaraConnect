@@ -18,6 +18,12 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 - Confirm production backup retention and alert delivery. The [scheduled uptime check](https://github.com/Shubham062004/ChitkaraConnect/actions/runs/52999777343) passed without triggering an alert.
 - `1031c30` recorded the security review. The separate free Mumbai staging project has all ten migrations applied in order. No users, profiles, conversations, groups, messages or Storage objects existed before testing. Email confirmation is off. `95400ec` added [staging tests](operations.md#hosted-staging-tests). In 40 paired samples, concurrent inbox calls measured 127.54 ms median and 284.43 ms p95. A shared call measured 123.97 ms median and 242.96 ms p95. Six synthetic users remain from two test runs.
 
+## 2.1.0 staging preparation
+
+- `445772e` verified retention in a synthetic repository for V2.0.0. Production acceptance is still open.
+- The pause-discovery SQL under `supabase/staging` is excluded from production migration pushes. Test with `npm run test:privacy`. It hides paused accounts from new decks and prevents swipes from cached cards while preserving accepted chats. Promote only after the V2.0.0 release and staged validation.
+- Next, verify the Profile control and paused Discover screen against the isolated staging project.
+
 ## 2.1.0 through 2.9.0
 
 Use the [approved roadmap](V2-ROADMAP.md) for scope. Release in order. Record the changes, update the package and lockfile, verify CI and production for the exact commit, then publish its version tag.
