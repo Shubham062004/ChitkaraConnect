@@ -37,7 +37,7 @@ export default function Home() {
         <div className="mt-2 text-sm text-zinc-400">
           Already have an account?{" "}
           <Link
-            className="inline-flex items-center min-h-11 font-semibold text-purple-300"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-purple-300"
             href="/login"
           >
             Log in

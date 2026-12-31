@@ -59,6 +59,20 @@ try {
         ),
         path + " overflow at " + width,
       );
+      const small = await page
+        .locator("a, button, input:not([type=hidden])")
+        .evaluateAll((controls) =>
+          controls.flatMap((control) => {
+            const target = control.matches("input.sr-only")
+              ? control.labels?.[0]
+              : control;
+            if (!target) return ["Missing label"];
+            const rect = target.getBoundingClientRect();
+            if (!rect.width && !rect.height) return [];
+            return rect.width < 44 || rect.height < 44 ? [target.tagName] : [];
+          }),
+        );
+      assert.deepEqual(small, [], path + " touch targets at " + width);
     }
   }
   await page.goto(base + "/login");
