@@ -28,6 +28,18 @@ With local Supabase on port 54321 and migrations applied, build with the local p
 
 With the isolated Supabase stack running, run `npm run test:restore`. This creates two temporary databases in the local Docker container, applies the migrations to synthetic Auth, Storage and Realtime schemas, and restores an in-memory custom archive to the second database. It checks profile isolation, membership, operator state and RPC grants. Both temporary databases are dropped after the drill. This covers schema and data restoration. Hosted backups and Storage objects need the separate checks below.
 
+## Encrypted backups on Supabase Free
+
+The production dashboard reports no managed backups on Free. Use [restic](https://restic.readthedocs.io/en/stable/040_backup.html) with a dedicated repository on an owner-controlled removable drive stored off-site. No subscription is needed. Do not use the source tree, public URLs, GitHub artifacts or a shared folder. Account for Storage egress against the project's free quota.
+
+1. Install Python 3.11+, restic and PostgreSQL client tools compatible with the server. Set CHIT_BACKUP_DIR to the absolute external directory. Run `restic -r "$env:CHIT_BACKUP_DIR" init` in PowerShell. Keep a unique random repository password in a password manager with a separate offline recovery copy.
+2. Use the direct database host in PGHOST, PGUSER with full dump and Storage inventory access, PGSSLROOTCERT for the trusted CA, and the standard protected libpq password store. Set BACKUP_PROJECT_REF and supply BACKUP_STORAGE_KEY (a dedicated Supabase secret key) privately to this process through a secret manager. Never save secrets in the project. The script requires direct database connectivity and certificate verification.
+3. During a quiet window run `python -B scripts/backup.py`. Restic prompts for its password. The script streams a custom PostgreSQL archive and both image buckets into an encrypted snapshot and reads it back with `check --read-data`. A failed export or changed object inventory fails the job. Concurrent database and object writes are not transactional across services. Treat any nonzero exit as an incident.
+4. Run daily when quota allows. Review snapshot dates with `restic -r "$env:CHIT_BACKUP_DIR" snapshots`. Target seven daily and four weekly copies. Preview retention with `restic -r "$env:CHIT_BACKUP_DIR" forget --tag chitconnect --keep-daily 7 --keep-weekly 4 --dry-run`. Review before any deletion. Disconnect and secure the drive after each run.
+5. For a drill, use `restic -r "$env:CHIT_BACKUP_DIR" restore SNAPSHOT_ID --target PRIVATE_DIRECTORY` only on an isolated encrypted volume. Inspect database.dump with pg_restore. Restore selectively into a compatible environment with matching roles and extensions. Reconcile managed Auth and Storage schemas before importing. Re-upload each numbered object using manifest.json for bucket, path, type and ownership. Verify sizes and SHA-256. Keep recovery disabled and invalidate restored sessions and outstanding credentials. Provider configuration, global roles and Vault keys require separate recovery plans.
+
+Run `npm run test:backup` on the local Docker stack with restic and Python on PATH. It uses a disposable database and synthetic object bytes, checks rejection of a changing inventory and incorrect password, and restores the decrypted dump. This does not prove production connectivity, scheduling or retention.
+
 ## Backups and restore drill
 
 1. Review the project's backup availability and retention in Supabase. Record the latest successful verified backup and the expected recovery point. If managed backups are insufficient, export an encrypted logical backup using a separately authorized operator account and approved storage.

@@ -49,13 +49,13 @@ try {
     select set_config('app.id','${student}',false);
     insert into public.campus_groups(name,description) values('Restore test','Synthetic group');`,
   );
-  const snapshot = command([
-    "pg_dump",
-    "-U",
-    "postgres",
-    "--format=custom",
-    source,
-  ]);
+  const encrypted = process.argv.includes("--encrypted");
+  const snapshot = encrypted
+    ? execFileSync("python", ["-B", "scripts/test-backup.py", source], {
+        maxBuffer: 16 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "inherit"],
+      })
+    : command(["pg_dump", "-U", "postgres", "--format=custom", source]);
   command(
     ["pg_restore", "-U", "postgres", "--exit-on-error", "-d", target],
     snapshot,
@@ -80,7 +80,7 @@ try {
     "1",
   );
   console.log(
-    "Restored synthetic Auth users, profiles, a group, operator state and RLS. No backup file was written.",
+    "Restored synthetic Auth users, profiles, a group, operator state and RLS. No plaintext backup file was written.",
   );
 } catch (e) {
   console.error(

@@ -11,6 +11,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "verify:release": "node scripts/verify-release.mjs",
+    "test:backup": "node scripts/test-restore.mjs --encrypted",
     "test:restore": "node scripts/test-restore.mjs",
     "test:public": "node scripts/test-public.mjs",
     "test:chat": "node scripts/test-chat.mjs",

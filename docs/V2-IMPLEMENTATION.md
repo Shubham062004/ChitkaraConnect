@@ -13,6 +13,7 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 
 - `017afaa` documented production recovery activation. `d3ee6ae` recorded the observed MFA session and admin route responses. The operator still needs to verify the review result privately.
 - `fb225d9` published the approved roadmap. The SQL suite now checks API responses with the app's validation schemas.
+- `59db1f1` added database contract tests. Supabase Free has no managed project backups. The [encrypted backup drill](operations.md#encrypted-backups-on-supabase-free) uses synthetic data. Production still needs an external repository, direct database access and a verified backup.
 - Finish accessibility checks. Confirm hosted security, backup retention and alert delivery.
 - An isolated hosted comparison needs a staging backend. No separate Supabase project, branch or Vercel Preview database URL was visible during review.
 
