@@ -1,4 +1,4 @@
-# ChitConnect 1.0.0
+# ChitConnect
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -11,6 +11,19 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 - **Discover and connect.** Swipe right to send a chat request. Both people see it under **Chats → Requests**. The recipient can tap the sender’s photo to preview their profile, then use the green tick to accept or the red cross to decline. Accepting moves the conversation to **Messages** for both people and lets them send text and photos. A declined request stays in the sender’s Requests list as **Declined by [name]**.
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
 - **Manage your account.** Open **Profile → Account** for all five account actions. Choose Change password, enter your current password and confirm the new one. Sign in again after saving. Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
+
+## Password recovery and administrator access
+
+Production password recovery is **disabled**. Existing passwords and campus signup continue to work. When recovery is enabled, students can open **Forgot password** from Login. An administrator reviews each request and manually sends a single-use credential to the registered campus address. Select **Use temporary credential** on Login and set a new password, then sign in normally.
+
+### Administrator sign-in
+
+1. Open [Administrator login](https://chitkaraconnect.vercel.app/admin/login) and sign in with the dedicated account. Replace the initial password when prompted.
+2. Sign in again, select **Set up authenticator**, scan the QR code privately and enter the six-digit code on the site.
+3. After enrollment, the account owner must verify the dedicated user and the verified TOTP factor in Supabase. The same IDs must be pinned in the database and server configuration. A disabled message after scanning can mean setup is pending or recovery is switched off. Keep your existing authenticator entry.
+4. Once authorized and enabled, verify the authenticator to open [Password requests](https://chitkaraconnect.vercel.app/admin/password-requests). Each action requires the administrator password and a fresh authenticator code.
+
+Follow [operator setup and revocation](docs/recovery.md) for the database grants and deployment steps. Keep `RECOVERY_ENABLED=false` during setup. Configure `RECOVERY_ADMIN_USER_ID` and `RECOVERY_ADMIN_FACTOR_ID` server-side. Store `SUPABASE_RECOVERY_SECRET_KEY` only in the deployment's sensitive server configuration. Redeploy after configuration changes. Keep passwords, QR codes, authenticator secrets and temporary credentials out of Git, environment files, logs and support messages.
 
 ## Run locally on Windows
 
@@ -56,7 +69,7 @@ npx.cmd --yes supabase@3.7.0 functions deploy delete-account
 ```
 
 3. Check that Storage has public `avatars` and private `chat-images`. Confirm `conversations`, `messages`, and `group_messages` belong to the `supabase_realtime` publication. Leave Postgres Changes enabled for request updates and chat. [Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
-4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set only the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local. For recovery, follow the [restricted server setup](docs/recovery.md).
+4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local. For recovery, follow the [restricted server setup](docs/recovery.md).
 5. Run the acceptance checks below on a staging project before a public rollout.
 
 The latest migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.
