@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { enabled } from "./operator";
+import type { Database } from "./database.types";
 
 export function recoveryEnabled() {
   return enabled();
@@ -11,7 +12,7 @@ export function recoveryEnabled() {
 export function isolatedAuth(privileged = false) {
   if (privileged && !recoveryEnabled())
     throw new Error("Recovery is disabled.");
-  return createClient(
+  return createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     privileged
       ? process.env.SUPABASE_RECOVERY_SECRET_KEY!
@@ -28,7 +29,7 @@ export function isolatedAuth(privileged = false) {
 
 export async function command(
   op: string,
-  args: Record<string, string | number>,
+  args: Database["public"]["Functions"]["recovery_command"]["Args"]["args"],
 ): Promise<unknown> {
   const { data, error } = await isolatedAuth(true).rpc("recovery_command", {
     op,
