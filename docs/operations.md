@@ -4,7 +4,7 @@
 
 Use local Supabase with synthetic accounts for development. Link Vercel Preview to an isolated Supabase project before testing changes that need hosted Auth, Storage, or Realtime. Keep preview and production keys separate. Run the GitHub **Verify** workflow for the candidate SHA and check that both jobs passed. Vercel's deployment status confirms build and promotion. It does not prove that the GitHub verification passed.
 
-Before tagging a release, compare the candidate SHA, passing GitHub checks, and the production deployment SHA. Repeat the read-only production smoke checks and the synthetic acceptance suite on the isolated stack. Keep production password recovery disabled until the dedicated operator has completed MFA enrollment and authorization.
+Before tagging a release, compare the candidate SHA, passing GitHub checks, and the production deployment SHA. Repeat the read-only production smoke checks and the synthetic acceptance suite on the isolated stack. For a production rollback of recovery, set RECOVERY_ENABLED=false in Vercel Production, redeploy the live build, then verify /forgot-password returns 404 and Login hides the recovery controls. Preserve the operator's pinned factor during temporary downtime. For immediate authorization revocation, follow the [operator revocation instructions](recovery.md).
 
 Run the following from the linked project in PowerShell before tagging. The check requires the final package version, a completed implementation checklist, a clean synchronized main branch, successful Verify jobs and a matching production deployment. It is read-only.
 

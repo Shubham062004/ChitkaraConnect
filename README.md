@@ -14,14 +14,14 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 
 ## Password recovery and administrator access
 
-Production password recovery is **disabled**. Existing passwords and campus signup continue to work. When recovery is enabled, students can open **Forgot password** from Login. An administrator reviews each request and manually sends a single-use credential to the registered campus address. Select **Use temporary credential** on Login and set a new password, then sign in normally.
+Production password recovery is **enabled**. Open [Forgot password](https://chitkaraconnect.vercel.app/forgot-password) from Login and enter your campus email. You can continue using your current password while the request is pending. An administrator reviews each request and manually sends a single-use credential to the registered campus address. Select **Use temporary credential** on Login and set a new password, then sign in normally.
 
 ### Administrator sign-in
 
 1. Open [Administrator login](https://chitkaraconnect.vercel.app/admin/login) and sign in with the dedicated account. Replace the initial password when prompted.
 2. Sign in again, select **Set up authenticator**, scan the QR code privately and enter the six-digit code on the site.
 3. After enrollment, the account owner must verify the dedicated user and the verified TOTP factor in Supabase. The same IDs must be pinned in the database and server configuration. A disabled message after scanning can mean setup is pending or recovery is switched off. Keep your existing authenticator entry.
-4. Once authorized and enabled, verify the authenticator to open [Password requests](https://chitkaraconnect.vercel.app/admin/password-requests). Each action requires the administrator password and a fresh authenticator code.
+4. After enrollment, sign in at [Admin login](https://chitkaraconnect.vercel.app/admin/login) and choose **Verify authenticator**. This opens [Password requests](https://chitkaraconnect.vercel.app/admin/password-requests). Enter the admin password and a fresh authenticator code to **Review requests**. Each subsequent action requires fresh credentials. Wait for the code to change before reauthenticating.
 
 Follow [operator setup and revocation](docs/recovery.md) for the database grants and deployment steps. Keep `RECOVERY_ENABLED=false` during setup. Configure `RECOVERY_ADMIN_USER_ID` and `RECOVERY_ADMIN_FACTOR_ID` server-side. Store `SUPABASE_RECOVERY_SECRET_KEY` only in the deployment's sensitive server configuration. Redeploy after configuration changes. Keep passwords, QR codes, authenticator secrets and temporary credentials out of Git, environment files, logs and support messages.
 
