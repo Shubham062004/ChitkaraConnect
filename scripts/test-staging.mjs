@@ -70,7 +70,35 @@ async function student(name) {
   await ok(db.auth.signOut({ scope: "local" }));
   const login = await ok(db.auth.signInWithPassword(credentials));
   assert.equal(login.user.id, id);
-  if (name === "Privacy") await checkPrivacy(credentials);
+  if (name === "Privacy") {
+    const peer = await student("Peer");
+    step = "setting up a synthetic block";
+    const { room } = await ok(
+      db.rpc("swipe", {
+        p_target: peer.id,
+        p_direction: "right",
+        p_round: randomUUID(),
+      }),
+    );
+    assert.equal(
+      await ok(
+        peer.db.rpc("respond_to_chat_request", {
+          p_room: room,
+          p_accept: true,
+        }),
+      ),
+      true,
+    );
+    await ok(db.rpc("close_room", { p_room: room, p_block: true }));
+    assert.deepEqual(await ok(peer.db.rpc("my_blocks")), []);
+    assert.equal(
+      await ok(peer.db.rpc("unblock_student", { p_target: id })),
+      false,
+    );
+    await checkPrivacy(credentials);
+    assert.deepEqual(await ok(db.rpc("my_blocks")), []);
+    assert.deepEqual(await ok(db.rpc("inbox")), []);
+  }
   return { id, db };
 }
 async function checkPrivacy({ email, password }) {
@@ -132,6 +160,16 @@ async function checkPrivacy({ email, password }) {
     await p.waitForURL(base + "/discover");
     step = "privacy switch";
     await p.goto(base + "/profile");
+    step = "block list and cancel";
+    await p.getByText("Blocked accounts (1)", { exact: true }).click();
+    const reverse = p.getByRole("button", { name: "Unblock Synthetic Peer" });
+    await reverse.click();
+    await p.keyboard.press("Escape");
+    await reverse.click();
+    step = "confirm unblock";
+    await p.getByRole("button", { name: "Confirm unblock" }).click();
+    await p.getByText("Blocked accounts (0)", { exact: true }).waitFor();
+    console.log("Staging block visibility, cancel and confirm passed.");
     const toggle = p.getByRole("switch", { name: "Pause discovery" });
     await toggle.focus();
     await p.keyboard.press("Space");

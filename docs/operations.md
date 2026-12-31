@@ -34,7 +34,7 @@ Supply the staging publishable key as STAGING_PUBLISHABLE_KEY in the current she
 
 The script checks student access, private data isolation, direct and group messaging and Realtime. It measures inbox latency with five warm-up pairs and 40 measured pairs, alternating the order of concurrent calls and a shared request. This measures the hosted API from the test machine.
 
-Run `npm run test:staging -- --privacy` after building with the staging public URL and publishable key, recovery off and no recovery credentials. It runs a loopback browser on port 39491 with one new synthetic student. On machines with Chrome installed set CHROME_CHANNEL to chrome. Restore your normal build environment afterwards.
+Run `npm run test:staging -- --privacy` after building with the staging public URL and publishable key, recovery off and no recovery credentials. It runs a loopback browser on port 39491 with two new synthetic students. It tests pause, resume and the block list, including cancel, confirmation and denial of reverse access. On machines with Chrome installed set CHROME_CHANNEL to chrome. Restore your normal build environment afterwards.
 
 ## Isolated messaging regression
 

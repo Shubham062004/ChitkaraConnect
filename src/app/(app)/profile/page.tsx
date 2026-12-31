@@ -1,9 +1,25 @@
-import { current } from "@/lib/server";
+import { current, server } from "@/lib/server";
+import { z } from "zod";
+import { Blocked } from "./blocked";
 import { Card } from "@/components/card";
 import Link from "next/link";
 import { PencilLine } from "lucide-react";
 import { DiscoverySetting } from "./discovery-setting";
 import { AccountSettings } from "./account-settings";
+async function BlockList() {
+  const { data, error } = await (await server()).rpc("my_blocks");
+  const rows = z
+    .array(z.object({ user_id: z.uuid(), display_name: z.string().nullable() }))
+    .safeParse(data);
+  if (error || !rows.success)
+    return (
+      <p role="alert" className="text-sm text-rose-300">
+        Couldn’t load blocked accounts. Refresh to retry.
+      </p>
+    );
+  return <Blocked people={rows.data} />;
+}
+
 export default async function Profile() {
   const { profile, discoveryPaused } = await current();
   return (
@@ -23,6 +39,7 @@ export default async function Profile() {
       {discoveryPaused !== null && (
         <DiscoverySetting paused={discoveryPaused} />
       )}
+      {discoveryPaused !== null && <BlockList />}
       <AccountSettings />
       <footer className="pb-2 text-center text-xs text-zinc-400 px-3">
         ChitConnect is an independent student community, not an official
