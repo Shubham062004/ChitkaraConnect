@@ -9,7 +9,7 @@ Before tagging a release, compare the candidate SHA, passing GitHub checks, and 
 ## Monitoring and response
 
 - **Availability** runs hourly and on demand in GitHub Actions. It checks the public welcome and login pages and reports only the path and HTTP status. GitHub may delay scheduled jobs.
-- **App errors and performance** are reviewed in Vercel Logs and deployment metrics. Compare error rates and latency with the previous healthy deployment over the same time window.
+- **App errors and performance** are reviewed in Vercel Logs and deployment metrics. Filter for `next.request_error` to group server errors by route template and route type. This event excludes the error text, request URL, body and headers. Compare error rates and latency with the previous healthy deployment over the same time window.
 - **Auth, database, and Storage** are reviewed in Supabase Logs and Advisors. Check for sustained Auth failures or rate limits, failed queries, or Storage errors. Review recovery audit events only through the authorized admin workflow.
 - During an incident, record the first failure time, deployment SHA, symptom, and provider status. Use error codes, aggregate counts and request IDs. Keep passwords, recovery credentials, tokens, personal identifiers and private messages out of incident notes.
 - If a recent application deployment caused the issue, use Vercel to promote the previous healthy build after confirming schema compatibility. Use a tested forward migration for a database correction.
