@@ -23,6 +23,9 @@ export default async function Profile() {
       <div className="mt-2">
         <SignOut />
       </div>
+      <Link href="/profile/password" className="secondary">
+        Change password
+      </Link>
       <AccountSettings />
       <footer className="pb-2 text-center text-xs text-zinc-400 px-3">
         ChitConnect is an independent student community, not an official

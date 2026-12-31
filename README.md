@@ -10,7 +10,7 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 
 - **Discover and connect.** Swipe right to send a chat request. Both people see it under **Chats → Requests**. The recipient can tap the sender’s photo to preview their profile, then use the green tick to accept or the red cross to decline. Accepting moves the conversation to **Messages** for both people and lets them send text and photos. A declined request stays in the sender’s Requests list as **Declined by [name]**.
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
-- **Manage your account.** Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
+- **Manage your account.** Choose Change password in Profile, enter your current password and confirm the new one. Sign in again after saving. Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
 
 ## Run locally on Windows
 

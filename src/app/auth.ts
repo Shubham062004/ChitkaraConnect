@@ -5,6 +5,7 @@ import {
   campus,
   credentials,
   registration,
+  passwordPair,
   formSchema,
   isConfigured,
   setup,
@@ -12,7 +13,9 @@ import {
 import sharp from "sharp";
 import { headers } from "next/headers";
 import { createHash } from "node:crypto";
-import { command, recoveryEnabled } from "@/lib/recovery";
+import { redirect } from "next/navigation";
+import { account } from "@/lib/server";
+import { command, isolatedAuth, recoveryEnabled } from "@/lib/recovery";
 import { allowAttempt } from "@/lib/attempts";
 
 async function allowed(action: string, email: string) {
@@ -84,6 +87,43 @@ export async function signup(input: unknown) {
     email: parsed.data.email,
     password: parsed.data.password,
   });
+}
+
+export async function changePassword(form: FormData) {
+  const user = await account();
+  if (!user?.profile) return "Log in to change your password.";
+  const values = passwordPair.safeParse(Object.fromEntries(form));
+  if (!values.success) return values.error.issues[0].message;
+  const password = form.get("current");
+  if (
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 128
+  )
+    return "Enter your current password.";
+  if (values.data.password === password)
+    return "Choose a different new password.";
+  if (!(await allowed("change", user.email)))
+    return "Wait a minute before trying again.";
+  // Reauthenticate independently even when the Auth provider ignores current_password.
+  const { auth } = isolatedAuth();
+  const proof = await auth.signInWithPassword({ email: user.email, password });
+  if (proof.error) return "Check your current password and try again.";
+  try {
+    if (proof.data.user.id !== user.profile.id) return "Log in again.";
+    const { error } = await auth.updateUser({
+      password: values.data.password,
+      current_password: password,
+    });
+    if (error)
+      return "Could not update the password. Check your details and retry.";
+    if ((await auth.signOut({ scope: "global" })).error)
+      return "Password changed. Use Log out all devices from Profile.";
+  } finally {
+    await auth.signOut({ scope: "local" });
+  }
+  await (await server()).auth.signOut({ scope: "local" });
+  redirect("/login");
 }
 
 export async function logout(everywhere = false) {

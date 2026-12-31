@@ -97,6 +97,7 @@ for (const path of [
   "/chats/123",
   "/profile",
   "/profile/edit",
+  "/profile/password",
   "/matches",
 ]) {
   assert.equal(

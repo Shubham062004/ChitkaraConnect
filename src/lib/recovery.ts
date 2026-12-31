@@ -9,7 +9,7 @@ export function recoveryEnabled() {
 }
 
 export function isolatedAuth(privileged = false) {
-  if (!recoveryEnabled()) throw new Error("Recovery is disabled.");
+  if (privileged && !recoveryEnabled()) throw new Error("Recovery is disabled.");
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     privileged

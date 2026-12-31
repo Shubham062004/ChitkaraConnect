@@ -1,10 +1,12 @@
 "use client";
 import { useActionState } from "react";
+import { changePassword } from "@/app/auth";
 import { completeRecovery } from "./actions";
 
-export function PasswordForm() {
+export function PasswordForm({ normal = false }: { normal?: boolean }) {
   const [error, submit, pending] = useActionState(
-    (_: string, form: FormData) => completeRecovery(form),
+    (_: string, form: FormData) =>
+      normal ? changePassword(form) : completeRecovery(form),
     "",
   );
   return (
@@ -12,6 +14,19 @@ export function PasswordForm() {
       <p className="text-zinc-400">
         Use at least 12 characters. Log in again after saving.
       </p>
+      {normal && (
+        <label>
+          Current password
+          <input
+            name="current"
+            type="password"
+            autoComplete="current-password"
+            required
+            minLength={8}
+            maxLength={128}
+          />
+        </label>
+      )}
       <label>
         New password
         <input
