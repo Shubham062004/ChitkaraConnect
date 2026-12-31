@@ -3,6 +3,14 @@ import { randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 
+import { person } from "../src/lib/schema.ts";
+import { inboxSchema } from "../src/lib/inbox.ts";
+import { message, outbound } from "../src/lib/messages.ts";
+import { campusGroup, groupMessage, groupPost } from "../src/lib/groups.ts";
+import { batchSchema, swipeSchema } from "../src/lib/discovery.ts";
+
+// Match the JSON representation received by clients, including timestamp strings.
+const wire = (rows) => JSON.parse(JSON.stringify(rows));
 const db = new PGlite();
 const run = async (sql, params = []) => (await db.query(sql, params)).rows;
 const uid = () => randomUUID();
@@ -300,7 +308,8 @@ try {
   ]);
   await run("set role authenticated");
   await as(a);
-  const groupList = () => run("select * from group_directory");
+  const groupList = async () =>
+    campusGroup.array().parse(wire(await run("select * from group_directory")));
   const [{ id: group }] = await run(
     "insert into campus_groups(name,description) values ('Sketch Club','Draw together') returning id",
   );
@@ -347,7 +356,10 @@ try {
   );
   await join();
   await assert.rejects(join(), /unique/);
-  assert.equal((await groupHistory())[0].sender, a);
+  const [post] = groupMessage.array().parse(wire(await groupHistory()));
+  assert.equal(post.sender, a);
+  assert.equal(groupPost.parse(post).group_id, group);
+  assert.throws(() => groupPost.parse({ ...post, body: " " }));
   assert.equal((await postToGroup())[0].sender, b);
   assert.deepEqual(await details(), [
     { name: "Sketch Club", description: "Draw together", member_count: 2 },
@@ -380,7 +392,23 @@ try {
     (await run("select id from deck($1,'{}')", [r])).map((p) => p.id);
   const swipe = async (id, direction) =>
     (await run("select swipe($1,$2,$3) x", [id, direction, round]))[0].x;
-  assert.deepEqual((await deck()).sort(), [b, c].sort());
+  const batch = { p_round: round, p_queued: [] };
+  batchSchema.parse(batch);
+  assert.throws(() =>
+    batchSchema.parse({ ...batch, p_queued: Array(21).fill(a) }),
+  );
+  assert.throws(() =>
+    swipeSchema.parse({ p_target: b, p_round: round, p_direction: "up" }),
+  );
+  const people = await run("select * from deck($1,'{}')", [round]);
+  assert.deepEqual(
+    person
+      .array()
+      .parse(people)
+      .map((p) => p.id)
+      .sort(),
+    [b, c].sort(),
+  );
   assert.ok(
     (await run("select * from deck($1,'{}')", [round])).every(
       (p) => !("email" in p),
@@ -391,9 +419,12 @@ try {
   const { room } = await swipe(b, "right");
   assert.deepEqual(await deck(), []);
   assert.deepEqual(await deck(uid()), [c]);
-  const inbox = () => run("select * from inbox()");
+  const inbox = async () => {
+    const rows = wire(await run("select * from inbox()"));
+    for (const row of rows) assert.ok(!("email" in row.person));
+    return inboxSchema.parse(rows);
+  };
   assert.equal((await inbox())[0].person.id, b);
-  assert.ok(!("email" in (await inbox())[0].person));
   assert.deepEqual(await run("select id from profiles where id=$1", [b]), []);
   const respond = async (targetRoom, accept) =>
     (
@@ -432,8 +463,16 @@ try {
   await as(a);
   assert.equal((await inbox())[0].request_status, "accepted");
   const key = uid();
-  await send(key);
-  await send(key);
+  const input = { room, id: key, body: "hey" };
+  assert.throws(() => outbound.parse({ ...input, body: " " }));
+  const file = new File(["sample"], "sample.jpg", { type: "image/jpeg" });
+  assert.throws(() => outbound.parse({ ...input, file }));
+  const [sent] = message
+    .array()
+    .parse(wire(await send(outbound.parse(input).id)));
+  assert.equal(sent.body, input.body);
+  assert.equal(sent.conversation_id, room);
+  assert.equal(message.parse(wire((await send(key))[0])).id, sent.id);
   await assert.rejects(
     run("insert into messages default values"),
     /permission denied/,
@@ -464,7 +503,13 @@ try {
   await assert.rejects(upload(), /row-level security/);
   await as(b);
   await upload();
-  await run("select * from send_message($1,$2,null,$3)", [room, imageId, path]);
+  const [photo] = await run("select * from send_message($1,$2,null,$3)", [
+    room,
+    imageId,
+    path,
+  ]);
+  assert.equal(message.parse(wire(photo)).image, path);
+  console.log("Discovery, inbox, message and group contracts passed.");
   await as(c);
   assert.equal((await objects()).length, 0);
   await as(a);

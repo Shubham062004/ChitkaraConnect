@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { photo } from "./schema";
+import { photo } from "./schema.ts";
 export const message = z.object({
   id: z.uuid(),
   conversation_id: z.uuid(),

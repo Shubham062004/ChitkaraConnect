@@ -15,7 +15,7 @@
     "test:public": "node scripts/test-public.mjs",
     "test:chat": "node scripts/test-chat.mjs",
     "test:operator": "node scripts/test-operator.mjs",
-    "test": "node --experimental-strip-types scripts/test-auth.mjs && node scripts/test-db.mjs"
+    "test": "node --experimental-strip-types scripts/test-auth.mjs && node --experimental-strip-types scripts/test-db.mjs"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",

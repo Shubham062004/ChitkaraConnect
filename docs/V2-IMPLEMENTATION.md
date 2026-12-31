@@ -12,7 +12,8 @@ Follow the [acceptance checklist](V2.0.0-IMPLEMENTATION.md) and [operations runb
 ## Verification and next tasks
 
 - `017afaa` documented production recovery activation. `d3ee6ae` recorded the observed MFA session and admin route responses. The operator still needs to verify the review result privately.
-- Finish API contract tests and accessibility checks. Confirm hosted security, backup retention and alert delivery.
+- `fb225d9` published the approved roadmap. The SQL suite now checks API responses with the app's validation schemas.
+- Finish accessibility checks. Confirm hosted security, backup retention and alert delivery.
 - An isolated hosted comparison needs a staging backend. No separate Supabase project, branch or Vercel Preview database URL was visible during review.
 
 ## 2.1.0 through 2.9.0

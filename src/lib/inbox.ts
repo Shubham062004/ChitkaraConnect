@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { person } from "./schema";
+import { person } from "./schema.ts";
 export const conversation = z.object({
   room: z.uuid(),
   person,
