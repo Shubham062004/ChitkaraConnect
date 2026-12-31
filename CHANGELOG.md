@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased (target 2.0.0)
+
+- Added stronger validation for new passwords, password changes with reauthentication, and logout from all devices.
+- Added manual recovery with single-use credentials, an expiring restricted session, and a dedicated administrator with TOTP. Production recovery is enabled. Administrators must reauthenticate to review requests.
+- Added browser security headers, dependency and secret scanning, automated checks, and hourly public uptime monitoring.
+- Added a sender profile preview in Requests, grouped profile settings, and a themed scrollbar.
+- Shared the inbox query across the chat room and its layout.
+
+## 1.0.0
+
+Campus signup and profiles, student discovery, direct chat requests and messaging, group chat, and account controls.

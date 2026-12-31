@@ -72,7 +72,7 @@ npx.cmd --yes supabase@3.7.0 functions deploy delete-account
 4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local. For recovery, follow the [restricted server setup](docs/recovery.md).
 5. Run the acceptance checks below on a staging project before a public rollout.
 
-The latest migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.
+The [recovery migration](supabase/migrations/20261231061000_private_recovery.sql) and [dedicated operator migration](supabase/migrations/20261231063000_dedicated_operators.sql) are required for recovery. Earlier migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.
 
 ### Instant signup and onboarding
 
@@ -112,7 +112,7 @@ npm.cmd start
 
 `npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
 
-See the [operations runbook](docs/operations.md) for release checks, monitoring, and backup recovery.
+See the [V2 release plan](docs/V2-IMPLEMENTATION.md), [architecture notes](docs/architecture.md), [operations runbook](docs/operations.md), [contributing guide](CONTRIBUTING.md), and [changelog](CHANGELOG.md).
 
 ## Manual acceptance checks
 
