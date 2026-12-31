@@ -20,6 +20,10 @@ npx.cmd vercel api /v13/deployments/chitkaraconnect.vercel.app | npm.cmd run ver
 - During an incident, record the first failure time, deployment SHA, symptom, and provider status. Use error codes, aggregate counts and request IDs. Keep passwords, recovery credentials, tokens, personal identifiers and private messages out of incident notes.
 - If a recent application deployment caused the issue, use Vercel to promote the previous healthy build after confirming schema compatibility. Use a tested forward migration for a database correction.
 
+## Isolated messaging regression
+
+With local Supabase on port 54321 and migrations applied, build with the local publishable key and local API URL as described in [the operator test instructions](recovery.md). Run `npm run test:chat` with the same environment. Three disposable accounts exercise an accepted request, Realtime delivery, private photos, a Storage download and restore with checksum comparison, and group membership. The test server listens on loopback port 39489. The script removes its own accounts and objects in cleanup.
+
 ## Local database recovery check
 
 With the isolated Supabase stack running, run `npm run test:restore`. This creates two temporary databases in the local Docker container, applies the migrations to synthetic Auth, Storage and Realtime schemas, and restores an in-memory custom archive to the second database. It checks profile isolation, membership, operator state and RPC grants. Both temporary databases are dropped after the drill. This covers schema and data restoration. Hosted backups and Storage objects need the separate checks below.
