@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { loginError, signUp } from "../src/lib/auth-feedback.ts";
 import { routeFor } from "../src/lib/access.ts";
-import { credentials, profileFields } from "../src/lib/schema.ts";
+import { credentials, registration, profileFields } from "../src/lib/schema.ts";
+
+import { allowAttempt } from "../src/lib/attempts.ts";
+assert.ok(allowAttempt("login", 1, 100));
+assert.equal(allowAttempt("login", 1, 101), false);
+assert.ok(allowAttempt("login", 1, 60100));
 
 const input = { email: "Student@CHITKARA.EDU.IN", password: "test-only" };
 assert.equal(credentials.parse(input).email, "student@chitkara.edu.in");
@@ -23,6 +28,12 @@ assert.equal(
   false,
 );
 
+for (const password of ["test-only", " ".repeat(15), "a".repeat(20), "password12345", "é".repeat(37), "CC2-example-value"]) {
+  assert.equal(registration.safeParse({ ...input, password }).success, false);
+}
+assert.ok(registration.safeParse({ ...input, password: "A long campus phrase" }).success);
+assert.equal(credentials.safeParse({ ...input, website: "spam" }).success, false);
+
 let response;
 const auth = {
   async signUp(values) {
@@ -39,7 +50,7 @@ assert.equal(
 );
 for (const code of ["email_exists", "user_already_exists"]) {
   response = { data: {}, error: { code } };
-  assert.match(await signUp(auth, input), /already registered.*log in/i);
+  assert.doesNotMatch(await signUp(auth, input), /already|exists|registered/i);
 }
 assert.match(loginError({ code: "invalid_credentials" }), /password/);
 response = {

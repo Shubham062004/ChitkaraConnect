@@ -7,7 +7,7 @@ import { save, signup } from "@/app/auth";
 import {
   avatar,
   courses,
-  credentials,
+  registration,
   formSchema,
   hobby,
   interests,
@@ -87,7 +87,7 @@ export function AccountForm({
           if (busy) return;
           const fields = new FormData(e.currentTarget);
           const auth = creating
-            ? credentials.safeParse(Object.fromEntries(fields))
+            ? registration.safeParse(Object.fromEntries(fields))
             : null;
           if (auth && !auth.success) {
             const issue = auth.error.issues[0];

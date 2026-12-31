@@ -2,6 +2,8 @@ import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
 
 type AuthFailure = Pick<AuthError, "code" | "status">;
 
+const signupFailure = "Could not create an account. Check your details or try logging in.";
+
 export function loginError(error: AuthFailure) {
   if (error.status === 429)
     return "Too many login attempts. Wait a few minutes before trying again.";
@@ -22,19 +24,19 @@ export async function signUp(
   switch (error.code) {
     case "user_already_exists":
     case "email_exists":
-      return "This email is already registered. Log in with your existing account.";
+      return signupFailure;
     case "email_address_invalid":
       return "Use your Chitkara email";
     case "over_email_send_rate_limit":
       return "The project has reached its email sending limit. Ask the site owner to turn off signup email confirmation.";
     case "weak_password":
-      return "Choose a stronger password with at least 8 characters.";
+      return "Choose a stronger password with at least 12 characters.";
     case "signup_disabled":
     case "email_provider_disabled":
       return "Email signup is disabled. Please contact the site owner.";
     default:
       return error.status === 429
         ? "Too many signup attempts. Wait a few minutes before trying again."
-        : "Signup is temporarily unavailable. Try again in a few minutes.";
+        : signupFailure;
   }
 }

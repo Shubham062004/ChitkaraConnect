@@ -10,7 +10,7 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 
 - **Discover and connect.** Swipe right to send a chat request. Both people see it under **Chats → Requests**. The recipient can tap the sender’s photo to preview their profile, then use the green tick to accept or the red cross to decline. Accepting moves the conversation to **Messages** for both people and lets them send text and photos. A declined request stays in the sender’s Requests list as **Declined by [name]**.
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
-- **Manage your account.** Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
+- **Manage your account.** Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
 
 ## Run locally on Windows
 
@@ -45,7 +45,7 @@ Without a backend you can still preview the welcome, signup and login screens wi
 
 ## Hosted Supabase and Vercel
 
-1. Use a fresh, dedicated Supabase project. The trigger on `auth.users` restricts all new accounts and email changes to the campus domain. Enable email/password signup, set the password minimum to 8, set **Authentication > Sign In / Providers > Email > Confirm email** to **OFF**, and leave anonymous, phone and social providers disabled. Set the site URL to your production origin.
+1. Use a fresh, dedicated Supabase project. The trigger on `auth.users` restricts all new accounts and email changes to the campus domain. Enable email/password signup, set the password minimum for new accounts to 12, set **Authentication > Sign In / Providers > Email > Confirm email** to **OFF**, and leave anonymous, phone and social providers disabled. Set the site URL to your production origin.
 2. Apply pending migrations and deploy the account deletion Edge Function using the CLI below after verifying the project reference. Do not seed production. [Supabase Edge Function deployment](https://supabase.com/docs/guides/functions/deploy)
 
 ```powershell
@@ -103,7 +103,7 @@ npm.cmd start
 
 Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.
 
-1. **Signup and onboarding.** Visit / while logged out and check that the welcome screen links to signup and login. Reject a personal email and a password under eight characters. Use a campus email and password. With a separate incomplete account, check that /discover, /chats, /profile and /groups redirect to /onboarding. Reject ages outside 16 to 60 and images over 5 MB. Crop one photo, enter a name, choose a custom course and add up to five hobbies. Submit Create account and expect /discover directly. Check profile editing and read-only email. Log out, test a duplicate signup and a wrong password, then log back in. Expect /discover even when revisiting /signup or /onboarding.
+1. **Signup and onboarding.** Visit / while logged out and check that the welcome screen links to signup and login. Reject a personal email and a new password under twelve characters. Use a campus email and password. With a separate incomplete account, check that /discover, /chats, /profile and /groups redirect to /onboarding. Reject ages outside 16 to 60 and images over 5 MB. Crop one photo, enter a name, choose a custom course and add up to five hobbies. Submit Create account and expect /discover directly. Check profile editing and read-only email. Log out, test a duplicate signup and a wrong password, then log back in. Expect /discover even when revisiting /signup or /onboarding.
 2. **Discover.** Check that A never sees A. Drag B left, exhaust the round, and verify that B can return. Drag B right. Reload and cycle through the deck. B must stay absent. With no eligible candidates, check the empty screen. Repeat with mouse, keyboard and reduced motion.
 3. **Requests.** Have A swipe right on B. Check that A sees a pending request, B sees the green tick and red cross, and neither can send messages yet. As B, tap A’s photo and check the profile card shows the photo, name, age, course, and hobbies. Close it with the Close button or Escape and check that the request is still pending. Have B accept and check that both see the conversation under Messages and can send. Have A swipe right on C and C decline. Check that A sees **Declined by [name]** and C's Requests list no longer shows the request.
 4. **Groups.** Create a group in A and verify automatic membership. Check B cannot read or post before joining. Join as B and confirm the description and member count still appear. Send a message from each session and check that the other sees it.

@@ -26,12 +26,24 @@ export const campusEmailMessage = "Use your Chitkara email";
 export const campus = z
   .string()
   .trim()
+  .max(254, campusEmailMessage)
   .regex(/^[^@\s]+@chitkara\.edu\.in$/i, campusEmailMessage)
   .toLowerCase();
 export const credentials = z.object({
   email: campus,
+  website: z.literal("", { error: "Check the form and try again." }).optional(),
   password: z.string().min(8, "Use at least 8 characters.").max(128),
 });
+// Keep accepting V1 credentials on login. Apply this policy only when setting a password.
+export const newPassword = z.string()
+  .min(12, "Use at least 12 characters.")
+  .max(72, "Use at most 72 bytes.")
+  .refine(value => new TextEncoder().encode(value).length <= 72, "Use at most 72 bytes.")
+  .refine(value => !value.includes("\0") && value.trim().length >= 12 &&
+    !/^(.)\1+$|^(password|chitkara|qwerty|12345678)\d*$/i.test(value) &&
+    !value.startsWith("CC2-"), "Choose a less predictable passphrase.");
+export const registration = credentials.extend({ password: newPassword });
+
 export const photo = z
   .file()
   .min(1)

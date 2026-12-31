@@ -150,9 +150,14 @@ export function CredentialsFields({
   const emailId = signin ? "login-email" : "signup-email";
   const passwordId = signin ? "login-password" : "signup-password";
 
+  const trap = (
+    <input aria-hidden="true" tabIndex={-1} name="website" className="hidden" autoComplete="off" />
+  );
+
   if (!signin) {
     return (
       <>
+        {trap}
         <div>
           <label>
             University email
@@ -190,9 +195,9 @@ export function CredentialsFields({
             name="password"
             type="password"
             required
-            minLength={8}
-            maxLength={128}
-            placeholder="At least 8 characters"
+            minLength={12}
+            maxLength={72}
+            placeholder="At least 12 characters"
             autoComplete="new-password"
             onChange={() => clearError()}
           />
@@ -203,6 +208,7 @@ export function CredentialsFields({
 
   return (
     <>
+      {trap}
       <div className="login-field">
         <label htmlFor={emailId}>University email</label>
         <div

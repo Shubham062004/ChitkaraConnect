@@ -4,19 +4,30 @@ import { loginError, signUp } from "@/lib/auth-feedback";
 import {
   campus,
   credentials,
+  registration,
   formSchema,
   isConfigured,
   setup,
 } from "@/lib/schema";
 import sharp from "sharp";
+import { headers } from "next/headers";
+import { createHash } from "node:crypto";
+import { allowAttempt } from "@/lib/attempts";
+
+async function allowed(action: string, email: string) {
+  const ip = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
+  const key = createHash("sha256").update(email).digest("hex");
+  return (!ip || allowAttempt(action + ip, 40)) && allowAttempt(action + key, 8);
+}
 
 export async function login(input: unknown) {
   if (!isConfigured()) return setup;
   const parsed = credentials.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
 
+  if (!(await allowed("login", parsed.data.email))) return loginError({ status: 429, code: undefined });
   const db = await server();
-  const { data, error } = await db.auth.signInWithPassword(parsed.data);
+  const { data, error } = await db.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
   if (error) return loginError(error);
   let profile: {
     onboarding_complete: boolean | null;
@@ -51,14 +62,15 @@ export async function login(input: unknown) {
 
 export async function signup(input: unknown) {
   if (!isConfigured()) return setup;
-  const parsed = credentials.safeParse(input);
+  const parsed = registration.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
-  return signUp((await server()).auth, parsed.data);
+  if (!(await allowed("signup", parsed.data.email))) return "Wait a minute before trying again.";
+  return signUp((await server()).auth, { email: parsed.data.email, password: parsed.data.password });
 }
 
-export async function logout() {
+export async function logout(everywhere = false) {
   if (!isConfigured()) return;
-  const { error } = await (await server()).auth.signOut({ scope: "local" });
+  const { error } = await (await server()).auth.signOut({ scope: everywhere === true ? "global" : "local" });
   if (error) return "Unable to log out. Please retry.";
 }
 

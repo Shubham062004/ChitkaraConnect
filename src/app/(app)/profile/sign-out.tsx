@@ -3,6 +3,15 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { logout } from "@/app/auth";
 export function SignOut() {
+  return (
+    <div className="flex flex-wrap justify-evenly gap-2">
+      <LogoutButton />
+      <LogoutButton everywhere />
+    </div>
+  );
+}
+
+function LogoutButton({ everywhere = false }: { everywhere?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
@@ -12,7 +21,7 @@ export function SignOut() {
       onClick={async () => {
         setBusy(true);
         try {
-          if (!(await logout())) {
+          if (!(await logout(everywhere))) {
             window.location.replace("/");
             return;
           }
@@ -22,7 +31,7 @@ export function SignOut() {
       }}
     >
       <LogOut size={18} />
-      {busy ? "Logging out…" : failed ? "Logout failed · Retry" : "Log out"}
+      {busy ? "Logging out…" : failed ? "Logout failed · Retry" : everywhere ? "Log out all devices" : "Log out"}
     </button>
   );
 }
