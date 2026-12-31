@@ -99,6 +99,8 @@ npm.cmd start
 
 `npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
 
+See the [operations runbook](docs/operations.md) for release checks, monitoring, and backup recovery.
+
 ## Manual acceptance checks
 
 Use separate sessions A and B on the same test project. Use a third session C for the privacy checks. Test with only these accounts first.
