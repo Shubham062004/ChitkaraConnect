@@ -1,5 +1,11 @@
 # Manual password recovery
 
+## Local administrator regression
+
+Run with the local Supabase Docker stack and migrations applied. Use only the loopback API URL and local CLI values for NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and TEST_PRIVATE (local secret key) in the test process. Build against that same local URL. Use `npx playwright install chromium` or set CHROME_CHANNEL to chrome for installed Chrome. Run `npm run test:operator`. The test uses port 39483, creates a disposable operator, verifies password rotation and the enrollment screen in Playwright, then tests a synthetic factor via the SDK and removes the account. No real administrator credentials are needed.
+
+## Operator setup
+
 The hosted migration runner recorded private_recovery as 20261231062902 and dedicated_operators as 20261231062908. Match these by name to the local files below. Do not reapply them. Review migration history before any future CLI push and reconcile version metadata in a maintenance window first.
 
 Use separate Supabase projects and secrets per environment. Leave SUPABASE_RECOVERY_SECRET_KEY empty until setup is complete. This disables recovery UI and preserves V1 authentication. Never put the key in a NEXT_PUBLIC variable, client, ticket or Git. A secret key grants elevated access. Restrict Vercel project membership and rotate it on suspected disclosure.
