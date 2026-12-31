@@ -49,6 +49,11 @@ export const account = cache(async () => {
   return {
     id: user.id,
     email: user.email!,
+    // The V2.0 schema lacks this column. Do not offer a control until it exists.
+    discoveryPaused:
+      typeof data?.discovery_paused === "boolean"
+        ? (data.discovery_paused as boolean)
+        : null,
     profile: data?.onboarding_complete ? person.parse(data) : null,
   };
 });
