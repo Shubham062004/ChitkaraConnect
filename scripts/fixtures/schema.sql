@@ -1,0 +1,16 @@
+create role authenticated; create role service_role bypassrls; create role anon;
+ create schema auth; create schema storage; create schema realtime;
+ create table auth.users(id uuid primary key,email text,is_anonymous boolean default false,encrypted_password text);
+ create table auth.mfa_factors(id uuid,user_id uuid,factor_type text,status text);
+ create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null default now());
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.id',true),'')::uuid$$;
+ create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('aal',current_setting('app.aal',true),'session_id', nullif(current_setting('app.session',true),''))$$;
+ create table storage.objects(bucket_id text,name text,owner_id text);
+ create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
+ create table realtime.messages(extension text);
+ create function realtime.topic() returns text language sql as $$select ''::text$$;
+ grant usage on schema auth,storage,realtime to authenticated;
+ grant select,insert on storage.objects to authenticated;
+ alter table storage.objects enable row level security;
+ create publication supabase_realtime;

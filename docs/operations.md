@@ -14,6 +14,10 @@ Before tagging a release, compare the candidate SHA, passing GitHub checks, and 
 - During an incident, record the first failure time, deployment SHA, symptom, and provider status. Use error codes, aggregate counts and request IDs. Keep passwords, recovery credentials, tokens, personal identifiers and private messages out of incident notes.
 - If a recent application deployment caused the issue, use Vercel to promote the previous healthy build after confirming schema compatibility. Use a tested forward migration for a database correction.
 
+## Local database recovery check
+
+With the isolated Supabase stack running, run `npm run test:restore`. This creates two temporary databases in the local Docker container, applies the migrations to synthetic Auth, Storage and Realtime schemas, and restores an in-memory custom archive to the second database. It checks profile isolation, membership, operator state and RPC grants. Both temporary databases are dropped after the drill. This covers schema and data restoration. Hosted backups and Storage objects need the separate checks below.
+
 ## Backups and restore drill
 
 1. Review the project's backup availability and retention in Supabase. Record the latest successful verified backup and the expected recovery point. If managed backups are insufficient, export an encrypted logical backup using a separately authorized operator account and approved storage.
