@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
-import { randomUUID, createHmac } from "node:crypto";
+import { randomUUID, randomBytes, createHash, createHmac } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -55,7 +55,21 @@ function totp(secret) {
   ).padStart(6, "0");
 }
 
-let browser, app, id;
+async function waitForApp(origin, process) {
+  for (let i = 0; i < 80; i++) {
+    if (process.exitCode !== null) throw new Error("Test server exited");
+    if (
+      await fetch(origin)
+        .then((r) => r.ok)
+        .catch(() => false)
+    )
+      return;
+    await wait(500);
+  }
+  throw new Error("Test server did not become ready");
+}
+
+let browser, app, id, recoveryApp, studentId;
 let step = "initialization";
 async function mobile(page) {
   for (const width of [360, 390, 430]) {
@@ -92,16 +106,7 @@ try {
       env: { ...env, RECOVERY_ADMIN_USER_ID: id, RECOVERY_ENABLED: "false" },
     },
   );
-  for (let i = 0; i < 80; i++) {
-    if (app.exitCode !== null) throw Error("test server failed");
-    if (
-      await fetch(base)
-        .then((r) => r.ok)
-        .catch(() => false)
-    )
-      break;
-    await wait(500);
-  }
+  await waitForApp(base, app);
   browser = await chromium.launch({ channel: env.CHROME_CHANNEL || undefined });
   const page = await browser.newPage({ reducedMotion: "reduce" });
   await page.route("**/*", (r) => {
@@ -176,6 +181,159 @@ try {
     !(await limited.auth.signInWithPassword({ email, password: next })).error,
   );
   assert.equal(await status(limited), "locked");
+  step = "student recovery";
+  const studentEmail = randomUUID() + "@chitkara.edu.in";
+  const oldPassword = randomUUID();
+  const newPassword = randomUUID();
+  const student = await service.auth.admin.createUser({
+    email: studentEmail,
+    password: oldPassword,
+    email_confirm: true,
+  });
+  assert.ifError(student.error);
+  studentId = student.data.user.id;
+  const recoveryBase = "http://127.0.0.1:39485";
+  recoveryApp = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      "start",
+      "-H",
+      "127.0.0.1",
+      "-p",
+      "39485",
+    ],
+    {
+      stdio: "ignore",
+      env: {
+        ...env,
+        RECOVERY_ENABLED: "true",
+        RECOVERY_ADMIN_USER_ID: id,
+        RECOVERY_ADMIN_FACTOR_ID: factor.id,
+        SUPABASE_RECOVERY_SECRET_KEY: env.TEST_PRIVATE,
+        NEXT_PUBLIC_SITE_URL: recoveryBase,
+      },
+    },
+  );
+  await waitForApp(recoveryBase, recoveryApp);
+  const studentPage = await browser.newPage({
+    viewport: { width: 390, height: 812 },
+  });
+  await studentPage.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return [url, recoveryBase].includes(origin)
+      ? route.continue()
+      : route.abort();
+  });
+  const rpc = async (op, args) => {
+    const result = await service.rpc("recovery_command", { op, args });
+    assert.ifError(result.error);
+    return result.data;
+  };
+  await studentPage.goto(recoveryBase + "/forgot-password");
+  async function requestRecovery(address) {
+    await studentPage.getByLabel("University email").fill(address);
+    await studentPage
+      .getByRole("button", { name: "Request password help" })
+      .click();
+    await studentPage.getByText(/If this account is eligible/).waitFor();
+  }
+  await requestRecovery(randomUUID() + "@chitkara.edu.in");
+  await studentPage.reload();
+  await requestRecovery(studentEmail);
+  const studentAuth = local().auth;
+  assert.ifError(
+    (
+      await studentAuth.signInWithPassword({
+        email: studentEmail,
+        password: oldPassword,
+      })
+    ).error,
+  );
+  const admin = { actor: id, factor: factor.id };
+  const [request] = await rpc("list", { ...admin, search: studentEmail });
+  assert.equal(request.status, "pending");
+  const token = "CC2-" + randomBytes(32).toString("base64url");
+  const target = { ...admin, id: request.id };
+  assert.equal(await rpc("approve", target), true);
+  assert.equal(
+    await rpc("issue", {
+      ...target,
+      hash: createHash("sha256").update(token).digest("hex"),
+    }),
+    studentEmail,
+  );
+  assert.equal(await rpc("sent", target), true);
+  async function submitTemporaryCredential() {
+    await studentPage.goto(recoveryBase + "/login");
+    await studentPage
+      .getByRole("button", { name: "Use temporary credential" })
+      .click();
+    await studentPage.getByLabel("University email").fill(studentEmail);
+    await studentPage.getByLabel("Temporary credential").fill(token);
+    await studentPage
+      .getByRole("button", { name: "Log in", exact: true })
+      .click();
+  }
+  await submitTemporaryCredential();
+  await studentPage.waitForURL(recoveryBase + "/change-password");
+  await mobile(studentPage);
+  const sessionCookies = await studentPage.context().cookies();
+  assert.ok(
+    sessionCookies.some(
+      (cookie) =>
+        cookie.name === "cc-recovery" && cookie.httpOnly && cookie.secure,
+    ),
+  );
+  assert.ok(
+    !sessionCookies.some((cookie) => cookie.name.includes("-auth-token")),
+  );
+  for (const path of [
+    "/discover",
+    "/chats",
+    "/groups",
+    "/profile",
+    "/admin/password-requests",
+  ]) {
+    await studentPage.goto(recoveryBase + path);
+    assert.equal(studentPage.url(), recoveryBase + "/change-password");
+  }
+  await studentPage
+    .getByLabel("New password", { exact: true })
+    .fill(newPassword);
+  await studentPage.getByLabel("Confirm new password").fill(newPassword);
+  await studentPage.getByRole("button", { name: "Save password" }).click();
+  await studentPage.waitForURL(recoveryBase + "/login");
+  assert.ok(
+    !(await studentPage.context().cookies()).some(
+      (cookie) => cookie.name === "cc-recovery",
+    ),
+  );
+  assert.ok((await studentAuth.refreshSession()).error);
+  assert.ok(
+    (
+      await studentAuth.signInWithPassword({
+        email: studentEmail,
+        password: oldPassword,
+      })
+    ).error,
+  );
+  assert.ifError(
+    (
+      await studentAuth.signInWithPassword({
+        email: studentEmail,
+        password: newPassword,
+      })
+    ).error,
+  );
+  await submitTemporaryCredential();
+  await studentPage
+    .getByText(/Check the email and temporary credential/)
+    .waitFor();
+  console.log(
+    "Browser recovery passed: neutral responses, restricted cookie, protected pages, password update, revoked refresh and replay denial.",
+  );
+
   sql(
     "update private.recovery_admins set factor_id=null where user_id='" +
       id +
@@ -197,5 +355,8 @@ try {
 } finally {
   await browser?.close();
   app?.kill();
+  recoveryApp?.kill();
+  if (studentId)
+    assert.ifError((await service.auth.admin.deleteUser(studentId)).error);
   if (id) assert.ok(!(await service.auth.admin.deleteUser(id)).error);
 }
