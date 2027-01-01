@@ -30,7 +30,7 @@ Photo/video/text stories, captions, viewer, progress, 24-hour expiration, viewer
 
 Notification center, unread badges, request/message/group/story/security notifications, preferences, web push, deep links, installable PWA, service worker, safe caching, offline fallback and update notifications.
 
-## V2.8.0 — Complete Admin Dashboard
+## V2.8.0 — Complete Admin Dashboard (released)
 
 Extend the existing administration and moderation panels with RBAC, user/group management, reports, appeals, analytics, announcements, feature flags, maintenance mode, audit logs and system health. No unrestricted private-chat access.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.0
+
+- Added role checks, account and group controls, announcements, feature flags, maintenance, aggregate statistics, health and audit views.
+
 ## 2.7.0
 
 - Added the notification center, badges, deep links, per-category settings, opt-in generic push and an offline fallback.

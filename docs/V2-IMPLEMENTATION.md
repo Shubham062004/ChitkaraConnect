@@ -47,6 +47,11 @@
 ## V2.7.0
 
 - `900b79f` added alerts, `f3a9b49` added the worker and `838bc61` added push. Chrome verified offline fallback. Production returned 403 for missing delivery tokens and 401 for unauthenticated subscription setup. No live push sent.
-- Next is V2.8.0 the admin dashboard.
+- Released at `5f7536a`.
+
+## V2.8.0
+
+- `52daeff` connected owner and moderator roles to database checks and the dashboard. Database tests cover student denial, moderator limits and owner actions. Production maintenance was left off. No real account was suspended and no announcement was published.
+- Next is V2.9.0 production readiness.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

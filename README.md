@@ -1,4 +1,4 @@
-# ChitConnect 2.7.0
+# ChitConnect 2.8.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -29,6 +29,12 @@ Open Chats and tap + Story. Share text, a photo or a video with a caption. Visib
 Open Alerts to see requests, messages, group activity, stories and password changes. Set preferences for each category. Browser push is optional and uses generic text. Disable push on shared devices. The service worker caches only public offline assets. Install from your browser menu and use the update prompt to reload.
 
 Apply migrations through `20270101002300_web_push.sql`. The web-push Edge Function authenticates subscription setup with Supabase Auth and accepts delivery only with a short-lived single-use token. Deploy with gateway JWT verification off for this function only. Set the single private.push_config endpoint to the project's HTTPS function URL. The signing pair is initialized in Vault on first subscription.
+
+## Administration and controls
+
+Use the normal login. Dedicated administrators have `is_admin=true`. Set `admin_scope` explicitly to `moderator` for case reviewers or `owner` for site managers in the Supabase dashboard. Existing administrators receive owner scope. Reviewers see open reports, appeals and aggregate statistics. Only owners can search accounts and groups, set restrictions, manage flags and announcements, change maintenance mode and read the latest 100 audit entries. No dashboard query returns general chat history.
+
+System health shows database response time, public RLS configuration and the messages publication. Maintenance pauses the student interface and social interactions while leaving admin access available. Apply migrations through `20270101002400_site_management.sql`.
 
 ## What you can do
 
