@@ -4,6 +4,8 @@ export const message = z.object({
   id: z.uuid(),
   conversation_id: z.uuid(),
   sender: z.uuid(),
+  attachment: z.string().nullish(),
+  file_kind: z.string().nullish(),
   reply_to: z.uuid().nullish(),
   edited_at: z.string().nullish(),
   removed_at: z.string().nullish(),

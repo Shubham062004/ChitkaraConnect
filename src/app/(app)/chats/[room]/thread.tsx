@@ -1,4 +1,5 @@
 "use client";
+import { Attach, Attachment } from "./attachment";
 import { browser } from "@/lib/browser";
 import { MessageActions } from "./message-actions";
 import { Report } from "@/components/report";
@@ -165,7 +166,13 @@ export function Thread({
                     "Earlier message or photo"}
                 </blockquote>
               )}
-              {m.image ? <Photo path={m.image} /> : m.body}
+              {m.attachment && !m.removed_at ? (
+                <Attachment item={m} />
+              ) : m.image ? (
+                <Photo path={m.image} />
+              ) : (
+                m.body
+              )}
               {m.edited_at && !m.removed_at && (
                 <span className="text-xs"> · edited</span>
               )}
@@ -273,6 +280,17 @@ export function Thread({
             setError("");
           }}
         >
+          {!file && !text && (
+            <Attach
+              room={room}
+              parent={parent}
+              done={(item) => {
+                receive([item]);
+                setParent(undefined);
+                void refresh();
+              }}
+            />
+          )}
           <input
             type="file"
             hidden

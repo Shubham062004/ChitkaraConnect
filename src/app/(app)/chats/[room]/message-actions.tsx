@@ -1,4 +1,5 @@
 "use client";
+import { upload } from "./attachment";
 import { useState } from "react";
 import { Ellipsis } from "lucide-react";
 import { browser } from "@/lib/browser";
@@ -119,7 +120,7 @@ export function MessageActions({
                   <button className={style} onClick={() => setMode("forward")}>
                     Forward
                   </button>
-                  {mine && item.body && (
+                  {mine && !item.attachment && item.body && (
                     <button className={style} onClick={() => setMode("edit")}>
                       Edit
                     </button>
@@ -174,6 +175,20 @@ export function MessageActions({
                     key={r.room}
                     onClick={() =>
                       attempt(async () => {
+                        if (item.attachment) {
+                          const { data } = await browser()
+                            .storage.from("chat-files")
+                            .download(item.attachment);
+                          if (!data) throw Error();
+                          await upload(
+                            r.room,
+                            new File([data], item.body ?? "Attachment", {
+                              type: data.type,
+                            }),
+                            crypto.randomUUID(),
+                          );
+                          return;
+                        }
                         let file: File | undefined;
                         if (item.image) {
                           const { data } = await browser()
