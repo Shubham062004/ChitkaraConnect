@@ -1,4 +1,4 @@
-# ChitConnect
+# ChitConnect 2.0.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -12,18 +12,11 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
 - **Manage your account.** Open **Profile → Account** for all five account actions. Choose Change password, enter your current password and confirm the new one. Sign in again after saving. Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
 
-## Password recovery and administrator access
+## Administrator access
 
-Production password recovery is **enabled**. Open [Forgot password](https://chitkaraconnect.vercel.app/forgot-password) from Login and enter your campus email. You can continue using your current password while the request is pending. An administrator reviews each request and manually sends a single-use credential to the registered campus address. Select **Use temporary credential** on Login and set a new password, then sign in normally.
+Administrators use [the normal login page](https://chitkaraconnect.vercel.app/login) with their campus email and password. The server checks the signed-in user's `profiles.is_admin` flag and routes authorized users to [/admin](https://chitkaraconnect.vercel.app/admin). Students cannot grant this permission. Use the Supabase dashboard for owner-managed password resets.
 
-### Administrator sign-in
-
-1. Open [Administrator login](https://chitkaraconnect.vercel.app/admin/login) and sign in with the dedicated account. Replace the initial password when prompted.
-2. Sign in again, select **Set up authenticator**, scan the QR code privately and enter the six-digit code on the site.
-3. After enrollment, the account owner must verify the dedicated user and the verified TOTP factor in Supabase. The same IDs must be pinned in the database and server configuration. A disabled message after scanning can mean setup is pending or recovery is switched off. Keep your existing authenticator entry.
-4. After enrollment, sign in at [Admin login](https://chitkaraconnect.vercel.app/admin/login) and choose **Verify authenticator**. This opens [Password requests](https://chitkaraconnect.vercel.app/admin/password-requests). Enter the admin password and a fresh authenticator code to **Review requests**. Each subsequent action requires fresh credentials. Wait for the code to change before reauthenticating.
-
-Follow [operator setup and revocation](docs/recovery.md) for the database grants and deployment steps. Keep `RECOVERY_ENABLED=false` during setup. Configure `RECOVERY_ADMIN_USER_ID` and `RECOVERY_ADMIN_FACTOR_ID` server-side. Store `SUPABASE_RECOVERY_SECRET_KEY` only in the deployment's sensitive server configuration. Redeploy after configuration changes. Keep passwords, QR codes, authenticator secrets and temporary credentials out of Git, environment files, logs and support messages.
+Use an empty, dedicated profile for an administrator. Verify ownership independently before setting the flag through the dashboard. Clear it to revoke access. Never assign a role based solely on an email address.
 
 ## Run locally on Windows
 
@@ -69,10 +62,8 @@ npx.cmd --yes supabase@3.7.0 functions deploy delete-account
 ```
 
 3. Check that Storage has public `avatars` and private `chat-images`. Confirm `conversations`, `messages`, and `group_messages` belong to the `supabase_realtime` publication. Leave Postgres Changes enabled for request updates and chat. [Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
-4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local. For recovery, follow the [restricted server setup](docs/recovery.md).
-5. Run the acceptance checks below on a staging project before a public rollout.
-
-The [recovery migration](supabase/migrations/20261231061000_private_recovery.sql) and [dedicated operator migration](supabase/migrations/20261231063000_dedicated_operators.sql) are required for recovery. Earlier migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.
+4. In Vercel, import the GitHub repository with the Next.js preset and root directory. Set the three `NEXT_PUBLIC_*` variables using the hosted project URL, publishable key and HTTPS site origin. Deploy and redeploy after changing build-time variables. Keep the seed key local.
+5. Apply [profile administration](supabase/migrations/20270101000400_profile_admin.sql) after the earlier migrations and before deploying V2.0.0. Leave historical migrations unchanged. Earlier migrations add [account lifecycle controls](supabase/migrations/20261221010715_account_lifecycle.sql), [recipient approval for direct chats](supabase/migrations/20261221032155_explicit_chat_requests.sql), and [member-only group chat](supabase/migrations/20261221032438_member_group_chat.sql). Apply them before deploying the corresponding app build. The deletion function uses Supabase’s server-side credentials through the Edge Runtime.
 
 ### Instant signup and onboarding
 
@@ -82,7 +73,7 @@ Turn off **Confirm email** in the dashboard for each hosted project. This settin
 
 The database enforces the campus domain on account creation and email updates. A [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) can give a clearer error to clients that call Auth directly. It is optional and only covers creation. The profile trigger synchronizes the email, which stays private. The generated `onboarding_complete` flag requires a name, age, hobbies, course and avatar path. The existing `avatar` column stores the path in the avatars bucket.
 
-**Identity limitation** — V1 validates the email string but cannot establish that someone owns that mailbox or attends the university. Public avatars are readable by anyone with the URL. Chat images require an authenticated, visible conversation. This release does not include verification or moderation.
+**Identity limitation** — ChitConnect validates the email string but cannot establish that someone owns that mailbox or attends the university. Public avatars are readable by anyone with the URL. Chat images require an authenticated, visible conversation. This release does not include verification or moderation.
 
 ### Troubleshoot signup
 
@@ -112,17 +103,7 @@ npm.cmd start
 
 `npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
 
-For Supabase Free, see the [encrypted backup procedure](docs/operations.md#encrypted-backups-on-supabase-free). The local drill uses synthetic data. Production backups require separate setup.
-
-See the [V2 release plan](docs/V2-IMPLEMENTATION.md), [architecture notes](docs/architecture.md), [operations runbook](docs/operations.md), [contributing guide](CONTRIBUTING.md), and [changelog](CHANGELOG.md).
-
-## Staging and release status
-
-The [V2.0.0 checklist](docs/V2.0.0-IMPLEMENTATION.md) records the remaining release gates. [Hosted staging tests](docs/operations.md#hosted-staging-tests) use a separate Mumbai project with synthetic accounts.
-
-The V2.1 staging preview adds **Profile → Pause discovery** and **Blocked accounts**. Pausing hides your card from new rounds and stops swipes while leaving chats and groups available. Unblocking can expose shared group messages again. Closed direct chats stay closed. These controls require the staging schema. Keep `supabase/staging` out of production migration runs.
-
-The free [Windows monitor](docs/operations.md#windows-uptime-alerts) reads GitHub’s hosted uptime checks. It needs a signed-in PC. Production backup setup and the operator’s personal review check remain open.
+See the [V2 roadmap](docs/V2-ROADMAP.md), [release progress](docs/V2-IMPLEMENTATION.md), [architecture](docs/architecture.md), [deployment notes](docs/operations.md) and [changelog](CHANGELOG.md). Production migrations live under `supabase/migrations`. The separate staging directory holds unreleased privacy work.
 
 ## Manual acceptance checks
 
