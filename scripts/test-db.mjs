@@ -465,6 +465,25 @@ try {
   assert.equal((await objects()).length, 0);
   await as(a);
   assert.equal((await objects())[0].name, path);
+  {
+    await as(adminId);
+    assert.deepEqual(await objects(), []);
+    await as(a);
+    const [ticket] = await run(
+      "select submit_case('photo',$1,'Please review') id",
+      [imageId],
+    );
+    await as(c);
+    assert.deepEqual(await objects(), []);
+    await as(adminId);
+    assert.deepEqual(await objects(), [{ name: path }]);
+    assert.deepEqual(await run("select * from messages"), []);
+    await run("select decide_case($1,'dismiss')", [ticket.id]);
+    assert.deepEqual(await objects(), []);
+    console.log(
+      "Reported image access opens only to reviewers and ends on resolution.",
+    );
+  }
   await as(b);
   for (let n = 0; n < 10; n++) await send();
   await assert.rejects(send(), /Slow down/);
