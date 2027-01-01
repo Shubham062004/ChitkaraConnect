@@ -522,6 +522,31 @@ try {
     .parse(wire(await send(outbound.parse(input).id)));
   assert.equal(sent.body, input.body);
   {
+    await as(b);
+    const [notice] = await run(
+      "select id,link from notifications where category='message' and actor=$1",
+      [a],
+    );
+    assert.equal(notice.link, "/chats/" + room);
+    await run("insert into notification_settings(message) values(false)");
+    await as(c);
+    assert.deepEqual(
+      await run("update notifications set seen=true where id=$1 returning id", [
+        notice.id,
+      ]),
+      [],
+    );
+    await as(b);
+    assert.deepEqual(
+      await run("update notifications set seen=true where id=$1 returning id", [
+        notice.id,
+      ]),
+      [{ id: notice.id }],
+    );
+    await run("update notification_settings set message=true");
+    await as(a);
+  }
+  {
     const records = (section, after = null) =>
       run("select * from export_records($1,$2)", [section, after]);
     const [own] = await records("messages");

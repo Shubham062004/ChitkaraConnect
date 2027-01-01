@@ -88,6 +88,15 @@ export function Stories() {
         .order("created_at", { ascending: false });
       if (error) throw Error();
       setItems(data);
+      const target = new URL(location.href).searchParams.get("story");
+      if (target) {
+        const selected = data.find((row) => row.id === target);
+        window.history.replaceState(null, "", "/chats");
+        if (selected) {
+          setItem(selected);
+          await action(selected.id, "view");
+        } else setStatus("This story is no longer available.");
+      }
       setMuted(await action(me, "muted"));
     } catch {
       setStatus("Stories unavailable. Try again later.");
