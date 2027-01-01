@@ -1,3 +1,4 @@
+import { GroupImage } from "./group-image";
 import { UsersRound } from "lucide-react";
 import type { CampusGroup } from "@/lib/groups";
 
@@ -10,6 +11,7 @@ const colors = [
   "#535cbd",
 ];
 export function GroupAvatar({ group }: { group: CampusGroup }) {
+  if (group.photo) return <GroupImage path={group.photo} />;
   const initials = group.name
     .split(/\s+/)
     .slice(0, 2)

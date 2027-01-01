@@ -1,3 +1,4 @@
+import { GroupImage, ChangePicture } from "../group-image";
 import { Members } from "./members";
 import { Report } from "@/components/report";
 import { redirect } from "next/navigation";
@@ -52,11 +53,13 @@ export default async function GroupDetails({
           <Members group={group} />
         </span>
       </header>
+      {group.cover && <GroupImage path={group.cover} cover />}
       <article className="flex shrink-0 items-start gap-3 rounded-2xl border border-white/10 bg-violet-500/10 p-3">
         <GroupAvatar group={group} />
         <div className="min-w-0 wrap-anywhere">
           <h1 className="text-lg">{group.name}</h1>
           <MemberCount count={group.member_count} />
+          {(group.owner || group.moderator) && <ChangePicture group={id} />}
           <Report kind="group" target={id} />
           {group.description && (
             <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">

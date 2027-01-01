@@ -19,6 +19,8 @@ export const groupInput = z.object({
 });
 export const campusGroup = groupInput.extend({
   id: z.uuid(),
+  photo: z.string().nullish(),
+  cover: z.string().nullish(),
   member_count: z.number().int().nonnegative(),
   joined_at: z.string().nullable(),
   membership_state: z.string().nullish(),
@@ -29,6 +31,7 @@ export type CampusGroup = z.infer<typeof campusGroup>;
 export const membership = z.uuid();
 
 export const groupPost = z.object({
+  media: z.string().max(160).nullish(),
   parent: z.uuid().nullish(),
   mentioned: z.uuid().nullish(),
   announcement: z.boolean().optional(),

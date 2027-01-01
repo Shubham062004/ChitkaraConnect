@@ -42,6 +42,7 @@ try {
     "explore",
     "export_records",
     "group_action",
+    "group_picture",
     "group_post_action",
     "group_roster",
     "inbox",
@@ -338,6 +339,32 @@ try {
     await act("leave");
     await as(b);
     await act("delete");
+    await as(a);
+  }
+  {
+    const path = "groups/" + group + "/" + a + "/" + uid() + ".jpg";
+    const picture = () =>
+      run("select group_picture($1,false,$2) ok", [group, path]);
+    await as(b);
+    assert.deepEqual(await picture(), [{ ok: false }]);
+    await as(a);
+    await run(
+      "insert into storage.objects(bucket_id,name,owner_id) values('chat-images',$1,$2)",
+      [path, a],
+    );
+    assert.deepEqual(await picture(), [{ ok: true }]);
+    await as(b);
+    assert.deepEqual(
+      await run("select name from storage.objects where name=$1", [path]),
+      [{ name: path }],
+    );
+    await assert.rejects(
+      run(
+        "insert into group_messages(id,group_id,body,media) values($1,$2,'photo',$3)",
+        [uid(), group, path],
+      ),
+      /Invalid media/,
+    );
     await as(a);
   }
   const deck = async (r = round) =>
@@ -703,7 +730,9 @@ try {
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
   const objects = () =>
-    run("select name from storage.objects where bucket_id='chat-images'");
+    run(
+      "select name from storage.objects where bucket_id='chat-images' and name not like 'groups/%'",
+    );
   const upload = () =>
     run(
       "insert into storage.objects(bucket_id,name,owner_id) values('chat-images',$1,$2)",

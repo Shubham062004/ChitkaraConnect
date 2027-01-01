@@ -1,5 +1,7 @@
 "use client";
 
+import { uploadGroup } from "../group-image";
+import { Photo } from "../../chats/[room]/photo";
 import { Report } from "@/components/report";
 import {
   useCallback,
@@ -35,6 +37,7 @@ export function GroupChat({
   const [mention, setMention] = useState<string>();
   const [announcement, setAnnouncement] = useState(false);
   const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [file, setFile] = useState<File>();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -172,7 +175,7 @@ export function GroupChat({
     else receive([parsed.data]);
   }
   async function send() {
-    const body = text.trim();
+    const body = text.trim() || (file ? "Photo" : "");
     if (!body || inFlight.current) return;
     if (draft.current?.body !== body)
       draft.current = { id: crypto.randomUUID(), body };
@@ -182,6 +185,7 @@ export function GroupChat({
     try {
       const result = await sendGroupMessage({
         group_id: group,
+        media: file ? await uploadGroup(group, file) : null,
         ...draft.current,
         parent: parent?.id,
         mentioned: mention,
@@ -193,6 +197,7 @@ export function GroupChat({
       }
       atEnd.current = true;
       receive([result.message]);
+      setFile(undefined);
       setText("");
       setParent(undefined);
       setMention(undefined);
@@ -272,6 +277,9 @@ export function GroupChat({
                   {messages.find((m) => m.id === message.parent)?.body ??
                     "Earlier post"}
                 </blockquote>
+              )}
+              {message.media && !message.removed && (
+                <Photo path={message.media} />
               )}
               {message.body}
               {!message.removed && (
@@ -363,6 +371,28 @@ export function GroupChat({
           void send();
         }}
       >
+        {file ? (
+          <button
+            className="icon"
+            type="button"
+            aria-label="Remove attached photo"
+            onClick={() => setFile(undefined)}
+          >
+            ×
+          </button>
+        ) : (
+          <label className="icon cursor-pointer">
+            +
+            <input
+              className="sr-only"
+              type="file"
+              disabled={sending}
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Attach group photo"
+              onChange={(e) => setFile(e.target.files?.[0])}
+            />
+          </label>
+        )}
         <input
           aria-label="Group message"
           maxLength={2000}
@@ -375,7 +405,7 @@ export function GroupChat({
         <button
           aria-label="Send group message"
           className="icon bg-violet-600"
-          disabled={sending || !text.trim()}
+          disabled={sending || (!file && !text.trim())}
         >
           <Send size={18} aria-hidden />
         </button>
