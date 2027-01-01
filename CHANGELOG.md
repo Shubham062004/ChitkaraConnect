@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- Added private replies, reactions, message editing, removal, copying and forwarding.
+- Added voice notes, videos, documents and a searchable history with a media gallery.
+- Added private pins, mute, archive and in-memory drafts. Updated unread counts and realtime refreshes.
+
 ## 2.2.0
 
 - Added optional campus and alumni details, graduation year, bios and adult social links.

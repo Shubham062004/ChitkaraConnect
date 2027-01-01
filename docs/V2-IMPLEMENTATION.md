@@ -18,6 +18,12 @@
 
 - `8818ed6` extended profiles, exports and the ranked discovery query. `e5305d1` added filter controls and common interest hints. `8d379ff` added withdrawal, friends and history.
 - Database coverage includes filtered results, pause, sender ownership, cooldown and re-request. Existing accounts can keep optional fields blank.
-- Next is advanced messaging in V2.3.0.
+- Released at `f0eb891`.
+
+## V2.3.0
+
+- `fd8ee61` added message actions, `07f502c` added chat preferences and drafts, and `2013815` introduced private file storage and account cleanup. `7138533` added the upload and recording controls. `a04f324` added paged search and gallery access.
+- The database suite covers membership, reaction and edit permissions, replies, removal, preference isolation and private files. Production confirmed a private 8 MB bucket and an active JWT-protected account deletion function. No production deletion was run.
+- Next is V2.4.0 instant media.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

@@ -10,7 +10,7 @@ Reporting users/messages/groups/photos, admin moderation, suspension/bans, appea
 
 Campus, student/alumni status, graduation year, optional bio/social links, improved profile editing, campus/course/age/hobby filters, common-interest recommendations, undo swipe, request cancellation, rejection history and friends list. Preserve one profile photo and gesture-only discovery.
 
-## V2.3.0 — Advanced Messaging
+## V2.3.0 — Advanced Messaging (released)
 
 Replies, reactions, edit/delete, copy/forward, voice messages, videos, documents, media gallery, search, pin, mute, archive, unread indicators, drafts, retries and improved realtime messaging.
 
