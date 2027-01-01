@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+import ts from "typescript";
 
 import { person } from "../src/lib/schema.ts";
 import { inboxSchema } from "../src/lib/inbox.ts";
@@ -86,6 +87,23 @@ try {
     if (fn.member)
       assert.ok(fn.checks_caller, fn.proname + " needs a caller check");
   }
+  // Compare the generated client API to the permitted procedures, independent of formatting.
+  const typeFile = "src/lib/database.types.ts";
+  const source = ts.createSourceFile(
+    typeFile,
+    await readFile(typeFile, "utf8"),
+    ts.ScriptTarget.Latest,
+  );
+  const database = source.statements.find(
+    (node) => ts.isTypeAliasDeclaration(node) && node.name.text === "Database",
+  );
+  const field = (type, name) =>
+    type.members.find((member) => member.name.text === name).type;
+  const procedures = field(field(database.type, "public"), "Functions");
+  assert.deepEqual(
+    procedures.members.map((member) => member.name.text).sort(),
+    [...memberFunctions, "save_profile", "save_student_profile"].sort(),
+  );
   const restrictedTables = await run(`
     select c.relname,c.relrowsecurity,
       has_table_privilege('anon',c.oid,'select,insert,update,delete') or
