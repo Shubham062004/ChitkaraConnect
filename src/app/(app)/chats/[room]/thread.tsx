@@ -1,4 +1,5 @@
 "use client";
+import { browser } from "@/lib/browser";
 import { MessageActions } from "./message-actions";
 import { Report } from "@/components/report";
 import Link from "next/link";
@@ -26,7 +27,7 @@ export function Thread({
   history: Message[];
 }) {
   const { room, person } = initial;
-  const { rooms, online } = useInbox();
+  const { rooms, online, prefs, drafts, refresh } = useInbox();
   const latest = rooms.find((c) => c.room === room);
   const wasVisible = useRef(false);
   const [closed, setClosed] = useState(false);
@@ -45,7 +46,31 @@ export function Thread({
     submit,
   } = useThread(room, history);
   const [parent, setParent] = useState<string>();
-  const [text, setText] = useState("");
+  const [text, updateText] = useState(() => drafts.get(room) ?? "");
+  function setText(value: string) {
+    updateText(value);
+    if (value) drafts.set(room, value);
+    else drafts.delete(room);
+  }
+  async function preference(field: "muted" | "archived" | "pinned") {
+    setBusy(true);
+    try {
+      const { error } = await browser()
+        .from("chat_preferences")
+        .upsert(
+          { room, student: me, [field]: !prefs[room]?.[field] },
+          { onConflict: "student,room" },
+        );
+      if (error) throw Error();
+      await refresh();
+      setMenu(undefined);
+    } catch {
+      setError("Could not change chat settings.");
+      setMenu(undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [file, setFile] = useState<File>();
   const [menu, setMenu] = useState<"menu" | "End chat" | "Block">();
   const [emojis, setEmojis] = useState(false);
@@ -318,6 +343,18 @@ export function Thread({
         <Modal label="Chat options" onClose={() => setMenu(undefined)}>
           {menu === "menu" ? (
             <>
+              {(["pinned", "muted", "archived"] as const).map((k, i) => (
+                <button
+                  key={k}
+                  className="secondary mb-3"
+                  disabled={busy}
+                  onClick={() => preference(k)}
+                >
+                  {prefs[room]?.[k]
+                    ? ["Unpin", "Unmute", "Unarchive"][i]
+                    : ["Pin", "Mute", "Archive"][i]}
+                </button>
+              ))}
               <button className="secondary" onClick={() => setMenu("End chat")}>
                 End chat
               </button>

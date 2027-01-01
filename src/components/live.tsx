@@ -13,7 +13,15 @@ import type { Person } from "@/lib/schema";
 import { type Conversation, inboxSchema } from "@/lib/inbox";
 import { Navigation } from "./navigation";
 
+type Preference = {
+  room: string;
+  pinned: boolean;
+  muted: boolean;
+  archived: boolean;
+};
 type Live = {
+  prefs: Record<string, Preference>;
+  drafts: Map<string, string>;
   me: string;
   rooms: Conversation[];
   online: Set<string>;
@@ -34,6 +42,8 @@ export function LiveInbox({
   initial: Conversation[];
   children: React.ReactNode;
 }) {
+  const [prefs, setPrefs] = useState<Record<string, Preference>>({});
+  const [drafts] = useState(() => new Map<string, string>());
   const [rooms, setRooms] = useState(initial);
   const [online, setOnline] = useState(new Set<string>());
   const [failed, setFailed] = useState(false);
@@ -41,13 +51,20 @@ export function LiveInbox({
   const path = usePathname();
   const refresh = useCallback(async () => {
     const request = ++generation.current;
-    const { data, error } = await browser().rpc("inbox");
+    const [{ data, error }, preferences] = await Promise.all([
+      browser().rpc("inbox"),
+      browser().from("chat_preferences").select("room,pinned,muted,archived"),
+    ]);
     if (request !== generation.current) return;
     const result = inboxSchema.safeParse(data);
     setFailed(!!error || !result.success);
     if (!result.success) return;
+    if (preferences.data)
+      setPrefs(Object.fromEntries(preferences.data.map((p) => [p.room, p])));
+    for (const id of drafts.keys())
+      if (!result.data.some((r) => r.room === id)) drafts.delete(id);
     setRooms(result.data);
-  }, []);
+  }, [drafts]);
 
   useEffect(() => {
     const db = browser();
@@ -65,7 +82,17 @@ export function LiveInbox({
       )
       .on(
         "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages" },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
+        update,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "chat_preferences" },
         update,
       )
       .subscribe((status) => {
@@ -103,13 +130,15 @@ export function LiveInbox({
     return () => clearTimeout(timer);
   }, [path, refresh]);
   return (
-    <Context.Provider value={{ me: me.id, rooms, online, refresh, failed }}>
+    <Context.Provider
+      value={{ prefs, drafts, me: me.id, rooms, online, refresh, failed }}
+    >
       {children}
       <Navigation
         unread={rooms.reduce(
           (n, c) =>
             n +
-            c.unread +
+            (prefs[c.room]?.muted || prefs[c.room]?.archived ? 0 : c.unread) +
             Number(c.request_status === "pending" && c.starter !== me.id),
           0,
         )}

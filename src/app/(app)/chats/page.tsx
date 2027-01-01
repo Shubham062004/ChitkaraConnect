@@ -71,9 +71,10 @@ function RequestPhoto({ person }: { person: Person }) {
 }
 
 export default function Chats() {
-  const { me, rooms, online, refresh, failed } = useInbox();
+  const { me, rooms, online, refresh, failed, prefs, drafts } = useInbox();
   const params = useSearchParams();
   const router = useRouter();
+  const archived = params.get("tab") === "archive";
   const friends = params.get("tab") === "friends";
   const history = params.get("tab") === "history";
   const viewingRequests = params.get("tab") === "requests";
@@ -81,7 +82,12 @@ export default function Chats() {
   const [feedback, setFeedback] = useState("");
   const messages = rooms.filter((room) => room.request_status === "accepted");
   const requests = rooms.filter((room) => room.request_status !== "accepted");
-  const unread = messages.reduce((sum, room) => sum + room.unread, 0);
+  const unread = messages.reduce(
+    (sum, room) =>
+      sum +
+      (prefs[room.room]?.muted || prefs[room.room]?.archived ? 0 : room.unread),
+    0,
+  );
   const incoming = requests.filter(
     (room) => room.request_status === "pending" && room.starter !== me,
   ).length;
@@ -91,7 +97,13 @@ export default function Chats() {
       ? [...messages].sort((a, b) => a.person.name.localeCompare(b.person.name))
       : viewingRequests
         ? requests
-        : messages;
+        : messages
+            .filter((r) => !!prefs[r.room]?.archived === archived)
+            .sort(
+              (a, b) =>
+                Number(!!prefs[b.room]?.pinned) -
+                Number(!!prefs[a.room]?.pinned),
+            );
   async function cancel(room: Conversation) {
     if (busy) return;
     setBusy(room.room);
@@ -146,7 +158,9 @@ export default function Chats() {
         <Link
           href="/chats"
           aria-current={
-            !friends && !history && !viewingRequests ? "page" : undefined
+            !archived && !friends && !history && !viewingRequests
+              ? "page"
+              : undefined
           }
           className="grid min-h-11 flex-1 place-items-center rounded-xl text-sm font-semibold text-zinc-300 aria-[current=page]:bg-violet-600 aria-[current=page]:text-white"
         >
@@ -174,6 +188,13 @@ export default function Chats() {
           aria-current={history ? "page" : undefined}
         >
           Declined requests
+        </Link>
+        <Link
+          className="py-3 aria-[current=page]:underline"
+          href="/chats?tab=archive"
+          aria-current={archived ? "page" : undefined}
+        >
+          Archive
         </Link>
       </nav>
       {failed && (
@@ -225,10 +246,18 @@ export default function Chats() {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{name}</p>
+              <p className="truncate font-semibold">
+                {prefs[room.room]?.pinned && "📌 "}
+                {prefs[room.room]?.muted && "🔕 "}
+                {name}
+              </p>
               {accepted ? (
                 <p className="truncate text-sm text-zinc-400">
-                  {friends ? room.person.course : (room.preview ?? "Say hello")}
+                  {friends
+                    ? room.person.course
+                    : drafts.has(room.room)
+                      ? "Draft · " + drafts.get(room.room)
+                      : (room.preview ?? "Say hello")}
                 </p>
               ) : (
                 <>

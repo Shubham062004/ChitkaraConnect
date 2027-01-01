@@ -547,6 +547,15 @@ try {
     await assert.rejects(act(response.id, "edit", "no"), /unavailable/);
     await as(b);
   }
+  await run("insert into chat_preferences(room,muted) values($1,true)", [room]);
+  await as(a);
+  assert.deepEqual(await run("select * from chat_preferences"), []);
+  await as(c);
+  await assert.rejects(
+    run("insert into chat_preferences(room,pinned) values($1,true)", [room]),
+    /row-level security/,
+  );
+  await as(b);
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
   const objects = () =>
