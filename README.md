@@ -1,4 +1,4 @@
-# ChitConnect 2.6.0
+# ChitConnect 2.7.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -23,6 +23,12 @@ Open Members to invite connections, review requests, assign moderators, transfer
 ## Stories and status
 
 Open Chats and tap + Story. Share text, a photo or a video with a caption. Visibility defaults to current connections and you can limit it to selected connections. Stories disappear after 24 hours. Open your own story for viewers, reactions and deletion. Reply to a connection privately, report a story or mute its author. Muted authors appear in the composer. Expiration and deletion remove access. Stored files remain until account cleanup. Apply migrations through `20270101002100_stories.sql`.
+
+## Notifications and installation
+
+Open Alerts to see requests, messages, group activity, stories and password changes. Set preferences for each category. Browser push is optional and uses generic text. Disable push on shared devices. The service worker caches only public offline assets. Install from your browser menu and use the update prompt to reload.
+
+Apply migrations through `20270101002300_web_push.sql`. The web-push Edge Function authenticates subscription setup with Supabase Auth and accepts delivery only with a short-lived single-use token. Deploy with gateway JWT verification off for this function only. Set the single private.push_config endpoint to the project's HTTPS function URL. The signing pair is initialized in Vault on first subscription.
 
 ## What you can do
 

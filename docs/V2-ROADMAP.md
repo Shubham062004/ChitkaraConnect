@@ -26,7 +26,7 @@ Group photos/covers, categories, search, public/private groups, join requests, i
 
 Photo/video/text stories, captions, viewer, progress, 24-hour expiration, viewers list, replies, reactions, deletion, mute, reporting and privacy controls. Connections-only visibility by default.
 
-## V2.7.0 — Notifications & PWA
+## V2.7.0 — Notifications & PWA (released)
 
 Notification center, unread badges, request/message/group/story/security notifications, preferences, web push, deep links, installable PWA, service worker, safe caching, offline fallback and update notifications.
 

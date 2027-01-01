@@ -42,6 +42,11 @@
 ## V2.6.0
 
 - `6058b36` added story permissions and `8373deb` added the composer and viewer. Database checks cover unauthorized viewers, audience selection, owner controls, reactions and mute. Production confirmed RLS and guest denial.
-- Next is V2.7.0 notifications and PWA.
+- Released at `9bd8dea`.
+
+## V2.7.0
+
+- `900b79f` added alerts, `f3a9b49` added the worker and `838bc61` added push. Chrome verified offline fallback. Production returned 403 for missing delivery tokens and 401 for unauthenticated subscription setup. No live push sent.
+- Next is V2.8.0 the admin dashboard.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

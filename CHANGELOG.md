@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0
+
+- Added the notification center, badges, deep links, per-category settings, opt-in generic push and an offline fallback.
+
 ## 2.6.0
 
 - Added text and media stories, audience selection, progress, viewers, reactions, replies, reporting and mute controls.
