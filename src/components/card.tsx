@@ -1,3 +1,4 @@
+import { Details } from "./student-details";
 import Image from "next/image";
 import { GraduationCap } from "lucide-react";
 import { avatar, type Person } from "@/lib/schema";
@@ -31,8 +32,9 @@ export function Card({ person: p }: { person: Person }) {
         </div>
         <p className="flex items-center gap-2 text-sm">
           <GraduationCap className="shrink-0 text-purple-300" />
-          {p.course}
+          {p.course} {p.campus && " · " + p.campus}
         </p>
+        <Details person={p} />
       </div>
     </article>
   );

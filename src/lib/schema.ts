@@ -69,6 +69,21 @@ export const photo = z
   );
 export const hobby = z.string().trim().min(1).max(24);
 export const profileFields = z.object({
+  campus: z.enum(["Punjab", "Himachal Pradesh"]).nullish(),
+  affiliation: z.enum(["Student", "Alumni"]).nullish(),
+  graduation_year: z.number().int().min(1980).max(2100).nullish(),
+  bio: z.string().trim().max(180).nullish(),
+  instagram: z
+    .string()
+    .regex(/^[a-zA-Z0-9_.]{1,30}$/, "Enter your Instagram username without @.")
+    .nullish(),
+  linkedin: z
+    .string()
+    .regex(
+      /^[a-zA-Z0-9-]{1,80}$/,
+      "Enter only the last part of your LinkedIn profile URL.",
+    )
+    .nullish(),
   name: z.string().trim().min(1, "Enter your name.").max(80),
   age: z
     .number()

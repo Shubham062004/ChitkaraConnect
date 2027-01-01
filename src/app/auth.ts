@@ -202,7 +202,13 @@ export async function save(input: unknown) {
     if (error) return "Photo upload failed. Please try again.";
   }
   if (!path) return "Add a profile photo.";
-  const { error } = await db.rpc("save_profile", {
+  const { error } = await db.rpc("save_student_profile", {
+    p_campus: parsed.data.campus ?? null,
+    p_affiliation: parsed.data.affiliation ?? null,
+    p_graduation_year: parsed.data.graduation_year ?? null,
+    p_bio: parsed.data.bio ?? null,
+    p_instagram: age >= 18 ? (parsed.data.instagram ?? null) : null,
+    p_linkedin: age >= 18 ? (parsed.data.linkedin ?? null) : null,
     p_name: name,
     p_age: age,
     p_hobbies: hobbies,
@@ -211,6 +217,8 @@ export async function save(input: unknown) {
   });
   if (error) {
     if (image) await bucket.remove([path]);
+    if (error.message.includes("age group"))
+      return "Contact the owner to change between age groups.";
     return "Could not save your profile. Reload and try again.";
   }
   if (image && old?.avatar) await bucket.remove([old.avatar]);

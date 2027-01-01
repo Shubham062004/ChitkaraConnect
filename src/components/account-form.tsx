@@ -104,6 +104,12 @@ export function AccountForm({
             name: fields.get("name"),
             age: Number(fields.get("age")),
             hobbies: chosen,
+            campus: fields.get("campus") || null,
+            affiliation: fields.get("affiliation") || null,
+            graduation_year: Number(fields.get("graduation_year")) || null,
+            bio: fields.get("bio") || null,
+            instagram: fields.get("instagram") || null,
+            linkedin: fields.get("linkedin") || null,
             course: course === "Other" ? fields.get("other") : course,
           });
 
@@ -239,6 +245,74 @@ export function AccountForm({
             setEmailError={setEmailError}
             clearError={() => setError("")}
           />
+        )}
+        {edit && (
+          <fieldset className="space-y-3">
+            <legend>More about you</legend>
+            <p className="text-sm text-zinc-400">
+              Optional details shown on your profile.
+            </p>
+            <label>
+              Campus
+              <select name="campus" defaultValue={profile?.campus ?? ""}>
+                <option value="">Prefer not to share</option>
+                <option>Punjab</option>
+                <option>Himachal Pradesh</option>
+              </select>
+            </label>
+            <label>
+              University status
+              <select
+                name="affiliation"
+                defaultValue={profile?.affiliation ?? ""}
+              >
+                <option value="">Prefer not to share</option>
+                <option>Student</option>
+                <option>Alumni</option>
+              </select>
+            </label>
+            <label>
+              Graduation year
+              <input
+                type="number"
+                name="graduation_year"
+                min="1980"
+                max="2100"
+                defaultValue={profile?.graduation_year ?? ""}
+              />
+            </label>
+            <label>
+              Bio
+              <input
+                name="bio"
+                maxLength={180}
+                defaultValue={profile?.bio ?? ""}
+                placeholder="A little about you"
+              />
+            </label>
+            {profile && profile.age >= 18 && (
+              <>
+                <label>
+                  Instagram username
+                  <input
+                    name="instagram"
+                    maxLength={30}
+                    defaultValue={profile.instagram ?? ""}
+                    placeholder="Without @"
+                  />
+                </label>
+                <label>
+                  LinkedIn profile name
+                  <input
+                    name="linkedin"
+                    maxLength={80}
+                    defaultValue={profile.linkedin ?? ""}
+                    placeholder="After linkedin.com/in/"
+                  />
+                </label>
+              </>
+            )}
+          </fieldset>
         )}
         {edit && (
           <label>

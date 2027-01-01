@@ -39,6 +39,7 @@ try {
     "deactivate_my_account",
     "decide_case",
     "deck",
+    "explore",
     "export_records",
     "inbox",
     "my_blocks",
@@ -291,6 +292,33 @@ try {
     await assert.rejects(swipe(a, "left"), /unavailable/);
     await as(a);
     await pause(a, false);
+  }
+  {
+    await as(b);
+    await run(
+      "update profiles set campus='Punjab',bio='Hello',affiliation='Student',graduation_year=2029,instagram='sample' where id=$1",
+      [b],
+    );
+    await assert.rejects(
+      run("update profiles set linkedin='https://other.test' where id=$1", [b]),
+      /constraint/,
+    );
+    await as(a);
+    const explore = async (campus) =>
+      run("select * from explore($1,'{}',$2,null,null,16,60)", [round, campus]);
+    const [row] = await explore("Punjab");
+    assert.equal(row.explore.id, b);
+    assert.equal(row.explore.bio, "Hello");
+    assert.equal(row.explore.email, undefined);
+    assert.deepEqual(await explore("Himachal Pradesh"), []);
+
+    await as(b);
+    await pause(b, true);
+    await as(a);
+    assert.deepEqual(await explore("Punjab"), []);
+    await as(b);
+    await pause(b, false);
+    await as(a);
   }
   const batch = { p_round: round, p_queued: [] };
   batchSchema.parse(batch);
