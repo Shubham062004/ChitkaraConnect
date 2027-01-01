@@ -53,6 +53,7 @@ try {
     "reactivate_my_account",
     "respond_to_chat_request",
     "retract_swipe",
+    "save_push_device",
     "send_attachment",
     "send_message",
     "send_reply",
@@ -366,6 +367,33 @@ try {
         [uid(), group, path],
       ),
       /Invalid media/,
+    );
+    await as(a);
+  }
+  {
+    const register = async (url) =>
+      (
+        await run("select save_push_device($1,true) ok", [
+          JSON.stringify({ endpoint: url }),
+        ])
+      )[0].ok;
+    assert.equal(await register("https://example.com/no"), false);
+    assert.equal(
+      await register("https://fcm.googleapis.com/fcm/send/mock"),
+      true,
+    );
+    await assert.rejects(
+      run("select * from private.push_devices"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      run("select claim_push($1)", [uid()]),
+      /permission denied/,
+    );
+    await as(b);
+    assert.equal(
+      await register("https://fcm.googleapis.com/fcm/send/mock"),
+      false,
     );
     await as(a);
   }

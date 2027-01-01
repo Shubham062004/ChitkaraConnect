@@ -1,4 +1,5 @@
 "use client";
+import { WebPush } from "./push";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { browser } from "@/lib/browser";
@@ -108,6 +109,7 @@ export default function Alerts() {
           </label>
         ))}
       </details>
+      <WebPush />
       {status && <p role="alert">{status}</p>}
       {!items.length && !status && <p className="empty">No alerts yet.</p>}
       {items.map((n) => (
