@@ -1,10 +1,18 @@
-# ChitConnect 2.3.0
+# ChitConnect 2.4.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
 ChitConnect is an independent student community, not an official Chitkara University product.
 
 [Open ChitConnect](https://chitkaraconnect.vercel.app)
+
+## Instant media
+
+The snap feature is enabled on staging. In a connected chat open the menu and choose Send a snap. Pick a photo or short video from the camera or gallery. The recipient can open a view-once snap once, or replay a regular snap for 24 hours. A failed download after the server grants access can consume a view. Screenshots and recordings are possible. Use the report flag to send the message reference and explanation for review.
+
+Media stays in a private database table, limited to 2 MB per item and 48 MB in total. Access expires after 24 hours. Only the message and opened status remain after payload cleanup.
+
+Production snap sending stays off. The [private snap migration](supabase/migrations/20270101001600_private_snaps.sql) adds the server API. The [optional scheduler](supabase/optional/snap_expiration.sql) deletes expired payloads every minute and requires explicit authorization for the target environment. Enable the server flag `SNAP_EXPIRY_CONFIGURED=true` only after configuring and verifying cleanup. The staging fixture job is limited to synthetic accounts.
 
 ## What you can do
 

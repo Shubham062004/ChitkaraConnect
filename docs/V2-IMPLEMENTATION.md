@@ -24,6 +24,13 @@
 
 - `fd8ee61` added message actions, `07f502c` added chat preferences and drafts, and `2013815` introduced private file storage and account cleanup. `7138533` added the upload and recording controls. `a04f324` added paged search and gallery access.
 - The database suite covers membership, reaction and edit permissions, replies, removal, preference isolation and private files. Production confirmed a private 8 MB bucket and an active JWT-protected account deletion function. No production deletion was run.
-- Next is V2.4.0 instant media.
+- Released at `0f8324c`.
+
+## V2.4.0
+
+- `f45233b` added row-locked private opens. `899a2bd` enabled the approved synthetic staging job. `709a8da` added capture and viewing. `71df515` added the optional scheduler and isolation tests.
+- Staging reported one preserved synthetic message and zero remaining expired payloads after a successful scheduled run. Local tests cover sender and outsider denial, single-use access, replay and expiry.
+- Production snap delivery stays disabled. The deletion authorization covers synthetic staging data only.
+- Next is V2.5.0 advanced groups.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

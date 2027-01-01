@@ -14,7 +14,7 @@ Campus, student/alumni status, graduation year, optional bio/social links, impro
 
 Replies, reactions, edit/delete, copy/forward, voice messages, videos, documents, media gallery, search, pin, mute, archive, unread indicators, drafts, retries and improved realtime messaging.
 
-## V2.4.0 — Snaps & Instant Media
+## V2.4.0 — Snaps & Instant Media (released)
 
 Camera/gallery capture, photo/video snaps, view-once and 24-hour expiration, opened status, private storage, atomic consumption, automatic cleanup and reporting. Disclose screenshot limitations.
 

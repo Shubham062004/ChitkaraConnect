@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0
+
+- Added camera and gallery snaps with one-time or 24-hour access, opened status and reporting.
+- Verified the synthetic staging cleanup job. Production snap storage and cleanup remain disabled.
+
 ## 2.3.0
 
 - Added private replies, reactions, message editing, removal, copying and forwarding.
