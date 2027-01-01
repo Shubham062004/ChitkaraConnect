@@ -83,6 +83,6 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|_next/webpack-hmr|icons/|favicon.ico|manifest.webmanifest|og-image.png|campus.webp).*)",
+    "/((?!_next/static|_next/image|_next/webpack-hmr|icons/|sw.js|offline.html|favicon.ico|manifest.webmanifest|og-image.png|campus.webp).*)",
   ],
 };

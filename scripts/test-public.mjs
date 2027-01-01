@@ -74,6 +74,11 @@ try {
       assert.deepEqual(small, [], path + " touch targets at " + width);
     }
   }
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.context().setOffline(true);
+  await page.goto(base + "/chats");
+  assert.match(await page.locator("h1").innerText(), /offline/);
+  await page.context().setOffline(false);
   await page.goto(base + "/login");
   const email = page.getByLabel("University email");
   await email.focus();

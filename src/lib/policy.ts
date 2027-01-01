@@ -19,6 +19,7 @@ export function policy(
       socket +
       (development ? " ws://localhost:* ws://127.0.0.1:*" : ""),
     "media-src 'self' blob:",
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "frame-ancestors 'none'",

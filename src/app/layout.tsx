@@ -1,3 +1,4 @@
+import { Updates } from "@/components/updates";
 import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
@@ -59,7 +60,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   return (
     <html lang="en">
-      <body className={poppins.className}>{children}</body>
+      <body className={poppins.className}>
+        {children}
+        <Updates />
+      </body>
     </html>
   );
 }
