@@ -42,7 +42,7 @@ Deno.serve(async (request: Request) => {
       const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
       return deleteError ? failed() : reply(200);
     }
-    for (const bucket of ["avatars", "chat-images"]) {
+    for (const bucket of ["avatars", "chat-images", "chat-files"]) {
       const paths = objects.filter((object) => object.bucket_id === bucket).map((object) => object.name);
       if (!paths.length) continue;
       const {error: removalError} = await admin.storage.from(bucket).remove(paths);

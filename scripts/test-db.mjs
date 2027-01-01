@@ -47,6 +47,7 @@ try {
     "reactivate_my_account",
     "respond_to_chat_request",
     "retract_swipe",
+    "send_attachment",
     "send_message",
     "send_reply",
     "submit_case",
@@ -556,6 +557,31 @@ try {
     /row-level security/,
   );
   await as(b);
+  {
+    const id = uid(),
+      filePath = room + "/" + a + "/" + id;
+    const fileList = () =>
+      run("select name from storage.objects where bucket_id='chat-files'");
+    const attach = () =>
+      run("select * from send_attachment($1,$2,'notes.pdf','document',null)", [
+        room,
+        id,
+      ]);
+    await as(a);
+    await assert.rejects(attach(), /unavailable/);
+    await run(
+      "insert into storage.objects(bucket_id,name,owner_id) values('chat-files',$1,$2)",
+      [filePath, a],
+    );
+    await as(b);
+    assert.deepEqual(await fileList(), []);
+    await as(a);
+    assert.equal((await attach())[0].attachment, filePath);
+    await as(c);
+    assert.deepEqual(await fileList(), []);
+    await as(b);
+    assert.deepEqual(await fileList(), [{ name: filePath }]);
+  }
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
   const objects = () =>
