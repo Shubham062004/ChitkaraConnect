@@ -7,7 +7,7 @@ import { z } from "zod";
 export async function batch(input: unknown) {
   const { data, error } = await (
     await server()
-  ).rpc("deck", batchSchema.parse(input));
+  ).rpc("explore", batchSchema.parse(input));
   if (error) throw new Error("Deck unavailable");
   return z.array(person).parse(data);
 }
@@ -20,9 +20,6 @@ export async function swipe(input: unknown) {
       error: error.message.includes("unavailable") ? "gone" : "retry",
     } as const;
   return {
-    result: z
-      .object({ room: z.uuid() })
-      .nullable()
-      .parse(data),
+    result: z.object({ room: z.uuid() }).nullable().parse(data),
   };
 }

@@ -322,6 +322,8 @@ try {
   }
   const batch = { p_round: round, p_queued: [] };
   batchSchema.parse(batch);
+  assert.throws(() => batchSchema.parse({ ...batch, p_min: 26, p_max: 20 }));
+  assert.throws(() => batchSchema.parse({ ...batch, p_min: 15 }));
   assert.throws(() =>
     batchSchema.parse({ ...batch, p_queued: Array(21).fill(a) }),
   );

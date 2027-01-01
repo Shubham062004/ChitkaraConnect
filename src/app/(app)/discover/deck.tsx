@@ -9,6 +9,8 @@ import {
   useReducedMotion,
 } from "framer-motion";
 import Link from "next/link";
+import { FilterMenu } from "./filters";
+import { filters } from "@/lib/discovery";
 import { Logo } from "@/components/logo";
 import { Card } from "@/components/card";
 import { avatar, type Person } from "@/lib/schema";
@@ -16,6 +18,7 @@ import { batchSchema, recycleSkips, swipeSchema } from "@/lib/discovery";
 import { batch, swipe } from "./actions";
 
 export function Deck({ me }: { me: Person }) {
+  const [selection, setSelection] = useState(() => filters.parse({}));
   const [queue, setQueue] = useState<Person[]>([]);
   const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,6 +48,7 @@ export function Deck({ me }: { me: Person }) {
         batch(
           batchSchema.parse({
             p_round: round.current,
+            ...selection,
             p_queued: queue.map((p) => p.id),
           }),
         );
@@ -72,7 +76,7 @@ export function Deck({ me }: { me: Person }) {
     return () => {
       active = false;
     };
-  }, [queue, busy, empty, error, key, me.id]);
+  }, [queue, busy, empty, error, key, me.id, selection]);
   useEffect(() => {
     queue.slice(1, 4).forEach((p) => {
       const img = new Image();
@@ -121,7 +125,18 @@ export function Deck({ me }: { me: Person }) {
   return (
     <>
       <header>
-        <Logo />
+        <Logo variant="icon" />
+        <FilterMenu
+          age={me.age}
+          value={selection}
+          disabled={busy}
+          apply={(next) => {
+            setSelection(next);
+            setError(false);
+            setEmpty(false);
+            setQueue([]);
+          }}
+        />
         {card && <Report key={card.id} target={card.id} kind="profile" />}
       </header>
       <div className="relative flex flex-1 min-h-[360px] overflow-hidden rounded-[28px]">
@@ -150,6 +165,16 @@ export function Deck({ me }: { me: Person }) {
             }}
           >
             <Card person={card} />
+            {card.hobbies.some((h) =>
+              me.hobbies.some((m) => m.toLowerCase() === h.toLowerCase()),
+            ) && (
+              <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-black/70 px-3 py-2 text-xs text-white">
+                Both into{" "}
+                {card.hobbies.find((h) =>
+                  me.hobbies.some((m) => m.toLowerCase() === h.toLowerCase()),
+                )}
+              </span>
+            )}
             <motion.div
               className="pointer-events-none absolute inset-0"
               style={{ backgroundColor: tint }}
