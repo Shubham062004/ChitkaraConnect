@@ -7,9 +7,7 @@ export async function createGroup(input: unknown) {
   const fields = groupInput.safeParse(input);
   if (!fields.success) return fields.error.issues[0].message;
   await current();
-  const { error } = await (
-    await server()
-  )
+  const { error } = await (await server())
     .from("campus_groups")
     .insert(fields.data);
   if (error)
@@ -19,17 +17,20 @@ export async function createGroup(input: unknown) {
   revalidatePath("/groups");
 }
 
-export async function joinGroup(input: unknown) {
+export async function joinGroup(input: unknown, cancel = false) {
   const id = membership.safeParse(input);
   if (!id.success) return "Invalid group.";
   await current();
   const { error } = await (
     await server()
-  )
-    .from("group_members")
-    .insert({ group_id: id.data });
-  if (error && error.code !== "23505")
-    return "Could not join this group. Try again.";
+  ).rpc("group_action", {
+    p_group: id.data,
+    p_action: cancel ? "leave" : "join",
+  });
+  if (error)
+    return error.message.includes("full")
+      ? "This group is full."
+      : "This group is unavailable.";
   revalidatePath("/groups");
 }
 

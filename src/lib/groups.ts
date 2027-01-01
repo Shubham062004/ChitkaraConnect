@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 export const groupInput = z.object({
+  category: z.string().trim().min(1).max(32).default("General"),
+  capacity: z.coerce.number().int().min(2).max(1000).default(250),
+  approval_required: z
+    .union([z.boolean(), z.literal("on")])
+    .transform((v) => v === true || v === "on")
+    .default(false),
   name: z
     .string()
     .trim()
@@ -15,6 +21,9 @@ export const campusGroup = groupInput.extend({
   id: z.uuid(),
   member_count: z.number().int().nonnegative(),
   joined_at: z.string().nullable(),
+  membership_state: z.string().nullish(),
+  owner: z.boolean().nullish(),
+  moderator: z.boolean().nullish(),
 });
 export type CampusGroup = z.infer<typeof campusGroup>;
 export const membership = z.uuid();

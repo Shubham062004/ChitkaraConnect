@@ -25,6 +25,10 @@ function Summary({ group }: { group: CampusGroup }) {
       <div className="flex-1 min-w-0 wrap-anywhere">
         <h3 className="font-semibold text-[15px] leading-snug">{group.name}</h3>
         <MemberCount count={group.member_count} />
+        <p className="mt-1 text-xs text-purple-200">
+          {group.category} · {group.approval_required ? "Private" : "Public"} ·{" "}
+          {group.capacity} max
+        </p>
         {group.description && (
           <p
             className={
@@ -47,6 +51,16 @@ export function Directory({
   joined: CampusGroup[];
   available: CampusGroup[];
 }) {
+  const [search, setSearch] = useState("");
+  const matches = (g: CampusGroup) =>
+    [g.name, g.category, g.description]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+  joined = joined.filter(matches);
+  available = available.filter(
+    (g) => g.membership_state !== "banned" && matches(g),
+  );
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -71,14 +85,23 @@ export function Directory({
     setNotice("");
     try {
       const problem = group
-        ? await joinGroup(membership.parse(group.id))
+        ? await joinGroup(
+            membership.parse(group.id),
+            group.membership_state === "requested",
+          )
         : await createGroup(fields.data);
       if (problem) {
         setError(problem);
         return;
       }
       setNotice(
-        group ? "Joined " + group.name : "Created " + fields.data?.name,
+        group
+          ? group.membership_state === "requested"
+            ? "Request cancelled."
+            : group.approval_required && group.membership_state !== "invited"
+              ? "Request sent."
+              : "Joined " + group.name
+          : "Created " + fields.data?.name,
       );
       close();
       heading.current?.scrollIntoView({ block: "start" });
@@ -105,6 +128,14 @@ export function Directory({
         </button>
       </header>
       <div className="groups-directory">
+        <input
+          className="mb-3 min-h-11 w-full rounded-xl bg-white/10 px-4"
+          type="search"
+          aria-label="Search groups"
+          placeholder="Search groups or categories"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         {notice && (
           <p
             role="status"
@@ -165,12 +196,26 @@ export function Directory({
               <Summary group={g} />
               <button
                 className="join-group"
-                aria-label={"Join " + g.name}
+                aria-label={
+                  (g.membership_state === "requested"
+                    ? "Cancel request to "
+                    : g.membership_state === "invited"
+                      ? "Accept invitation to "
+                      : g.approval_required
+                        ? "Request to join "
+                        : "Join ") + g.name
+                }
                 onClick={() => submit(g)}
                 disabled={disabled}
               >
                 {busy === g.id ? (
                   <LoaderCircle size={18} className="animate-spin" />
+                ) : g.membership_state === "requested" ? (
+                  "Cancel"
+                ) : g.membership_state === "invited" ? (
+                  "Accept invite"
+                ) : g.approval_required ? (
+                  "Request"
                 ) : (
                   "Join"
                 )}
@@ -243,9 +288,36 @@ export function Directory({
                 maxLength={160}
               />
             </label>
+            <label>
+              Category
+              <input
+                name="category"
+                maxLength={32}
+                defaultValue="General"
+                required
+              />
+            </label>
+            <label>
+              Member limit
+              <input
+                name="capacity"
+                type="number"
+                defaultValue={250}
+                min={2}
+                max={1000}
+                required
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                style={{ width: "auto" }}
+                type="checkbox"
+                name="approval_required"
+              />{" "}
+              Private group · approve new members
+            </label>
             <p className="text-xs text-zinc-400">
-              Anyone on ChitConnect can find and join this group. You’ll join
-              automatically.
+              Everyone can find the group. Only members see its chat.
             </p>
             {error && <p role="alert">{error}</p>}
             <button type="submit" disabled={disabled} className="primary">

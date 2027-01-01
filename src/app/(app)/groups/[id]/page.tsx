@@ -1,3 +1,4 @@
+import { Members } from "./members";
 import { Report } from "@/components/report";
 import { redirect } from "next/navigation";
 import { current, server } from "@/lib/server";
@@ -48,7 +49,7 @@ export default async function GroupDetails({
         </Link>
         <span className="flex items-center gap-1 text-sm text-purple-300">
           <Check size={16} aria-hidden />
-          Joined
+          <Members group={group} />
         </span>
       </header>
       <article className="flex shrink-0 items-start gap-3 rounded-2xl border border-white/10 bg-violet-500/10 p-3">
