@@ -37,12 +37,14 @@ try {
     "acknowledge",
     "close_room",
     "deactivate_my_account",
+    "decide_case",
     "deck",
     "inbox",
     "my_blocks",
     "reactivate_my_account",
     "respond_to_chat_request",
     "send_message",
+    "submit_case",
     "swipe",
     "unblock_student",
   ];
@@ -372,6 +374,48 @@ try {
     .array()
     .parse(wire(await send(outbound.parse(input).id)));
   assert.equal(sent.body, input.body);
+  {
+    const report = async (kind, target) =>
+      (await run("select submit_case($1,$2,'Testing') id", [kind, target]))[0]
+        .id;
+    const decide = async (id, action) =>
+      (await run("select decide_case($1,$2) ok", [id, action]))[0].ok;
+    await assert.rejects(
+      run("update profiles set age=17 where id=$1", [a]),
+      /age group/,
+    );
+    await as(c);
+    await assert.rejects(report("message", sent.id), /Unavailable/);
+    await as(b);
+    const ticket = await report("message", sent.id);
+    await assert.rejects(report("message", sent.id), /duplicate/);
+    assert.deepEqual(await run("select * from safety_cases"), []);
+    await assert.rejects(decide(ticket, "ban"), /Forbidden/);
+    await run("reset role");
+    await run("update profiles set is_admin=true where id=$1", [adminId]);
+    await run("set role authenticated");
+    await as(adminId);
+    assert.deepEqual(await run("select evidence from safety_cases"), [
+      { evidence: input.body },
+    ]);
+    assert.equal(await decide(ticket, "suspend"), true);
+    assert.equal(await decide(ticket, "ban"), false);
+    await as(a);
+    assert.deepEqual(await inbox(), []);
+    await assert.rejects(send(), /unavailable/);
+    await assert.rejects(
+      run("update profiles set restricted_until=null where id=$1", [a]),
+      /permission denied/,
+    );
+    const appeal = await report("appeal", a);
+    await as(adminId);
+    assert.equal(await decide(appeal, "restore"), true);
+    await as(a);
+    assert.equal((await inbox()).length, 1);
+    console.log(
+      "Age bands, private reports, admin decisions, suspension and appeals passed.",
+    );
+  }
   {
     await pause(a, false);
     console.log(
