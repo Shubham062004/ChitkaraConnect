@@ -36,6 +36,32 @@ jobs:
       - run: npm run test:public
       - run: npm audit --audit-level=high
 
+  local-chat:
+    name: Local chat and storage regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx --yes supabase@3.7.0 start > /dev/null 2>&1
+      - run: |
+          set -euo pipefail
+          local_status="$(npx --yes supabase@3.7.0 status -o json)"
+          export NEXT_PUBLIC_SUPABASE_URL="$(jq -er '.API_URL' <<< "$local_status")"
+          test "$NEXT_PUBLIC_SUPABASE_URL" = "http://127.0.0.1:54321"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$local_status")"
+          npm run build
+          TEST_URL="$NEXT_PUBLIC_SUPABASE_URL" TEST_PRIVATE="$(jq -er '.SERVICE_ROLE_KEY' <<< "$local_status")" npm run test:chat
+      - if: always()
+        run: npx --yes supabase@3.7.0 stop --no-backup
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest
