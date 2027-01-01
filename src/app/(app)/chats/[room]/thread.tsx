@@ -1,4 +1,5 @@
 "use client";
+import { HistorySearch } from "./history-search";
 import { Attach, Attachment } from "./attachment";
 import { browser } from "@/lib/browser";
 import { MessageActions } from "./message-actions";
@@ -73,6 +74,7 @@ export function Thread({
     }
   }
   const [file, setFile] = useState<File>();
+  const [searching, setSearching] = useState(false);
   const [menu, setMenu] = useState<"menu" | "End chat" | "Block">();
   const [emojis, setEmojis] = useState(false);
   const [error, setError] = useState("");
@@ -357,10 +359,22 @@ export function Thread({
           </button>
         </form>
       </>
+      {searching && (
+        <HistorySearch room={room} me={me} close={() => setSearching(false)} />
+      )}
       {menu && (
         <Modal label="Chat options" onClose={() => setMenu(undefined)}>
           {menu === "menu" ? (
             <>
+              <button
+                className="secondary mb-3"
+                onClick={() => {
+                  setMenu(undefined);
+                  setSearching(true);
+                }}
+              >
+                Search and media gallery
+              </button>
               {(["pinned", "muted", "archived"] as const).map((k, i) => (
                 <button
                   key={k}
