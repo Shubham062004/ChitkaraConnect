@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0
+
+- Added indexes for foreign keys, private media lookup and unread counts. Added checks for RLS and missing indexes.
+- Improved keyboard focus, status announcements and regression coverage. Added a local Supabase browser job to CI and updated public database types.
+
 ## 2.8.0
 
 - Added role checks, account and group controls, announcements, feature flags, maintenance, aggregate statistics, health and audit views.

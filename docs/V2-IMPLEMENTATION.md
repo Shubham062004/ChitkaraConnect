@@ -52,6 +52,13 @@
 ## V2.8.0
 
 - `52daeff` connected owner and moderator roles to database checks and the dashboard. Database tests cover student denial, moderator limits and owner actions. Production maintenance was left off. No real account was suspended and no announcement was published.
-- Next is V2.9.0 production readiness.
+- Released at `9f44ce5`.
 
-Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.
+## V2.9.0
+
+- `e53a139` added policy and lookup indexes. Hosted checks counted zero unindexed foreign keys on public and private tables. `bc3b209` improved keyboard access and expanded isolated browser tests.
+- `be34112` added the Docker messaging regression to GitHub Actions. `6fa8056` refreshed the client schema and tested the RPC list.
+- See the [release review](V2.9-REVIEW.md) for security findings, evidence, remaining limits and operational notes.
+- End of approved V2 scope. No V3 implementation is included.
+
+The [roadmap](V2-ROADMAP.md) lists each version. Use the corresponding Git tag to reproduce a release.

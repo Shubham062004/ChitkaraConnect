@@ -34,7 +34,7 @@ Notification center, unread badges, request/message/group/story/security notific
 
 Extend the existing administration and moderation panels with RBAC, user/group management, reports, appeals, analytics, announcements, feature flags, maintenance mode, audit logs and system health. No unrestricted private-chat access.
 
-## V2.9.0 — Production Readiness
+## V2.9.0 — Production Readiness (released)
 
 Architecture audit, optimization, security audit, vulnerability remediation, UI accessibility improvements, unit/integration/E2E/regression tests, CI/CD, documentation and backend readiness.
 

@@ -1,4 +1,4 @@
-# ChitConnect 2.8.0
+# ChitConnect 2.9.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -34,7 +34,11 @@ Apply migrations through `20270101002300_web_push.sql`. The web-push Edge Functi
 
 Use the normal login. Dedicated administrators have `is_admin=true`. Set `admin_scope` explicitly to `moderator` for case reviewers or `owner` for site managers in the Supabase dashboard. Existing administrators receive owner scope. Reviewers see open reports, appeals and aggregate statistics. Only owners can search accounts and groups, set restrictions, manage flags and announcements, change maintenance mode and read the latest 100 audit entries. No dashboard query returns general chat history.
 
-System health shows database response time, public RLS configuration and the messages publication. Maintenance pauses the student interface and social interactions while leaving admin access available. Apply migrations through `20270101002400_site_management.sql`.
+System health shows when the database responded, public RLS configuration and the messages publication. Maintenance pauses the student interface and social interactions while leaving admin access available. Apply migrations through `20270101002400_site_management.sql`.
+
+## V2.9 deployment
+
+The [release review](docs/V2.9-REVIEW.md) covers authorization boundaries, performance, accessibility, automation and known limits. Apply the index and permission migration `20270101002500_access_paths.sql` after the earlier migrations. For hosted projects compare **names** with migration history first. Supabase assigned different timestamps to the hosted migrations. Keep production snaps disabled until an authorized expiry policy is in place.
 
 ## What you can do
 
