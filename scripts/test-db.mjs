@@ -42,6 +42,7 @@ try {
     "explore",
     "export_records",
     "group_action",
+    "group_post_action",
     "group_roster",
     "inbox",
     "message_action",
@@ -250,6 +251,22 @@ try {
   await assert.rejects(join(), /unique/);
   const [post] = groupMessage.array().parse(wire(await groupHistory()));
   assert.equal(post.sender, a);
+  {
+    const action = (v) =>
+      run("select * from group_post_action($1,$2)", [post.id, v]);
+    await assert.rejects(action("pin"), /Forbidden/);
+    await assert.rejects(
+      run(
+        "insert into group_messages(id,group_id,body,announcement) values($1,$2,'Test',true)",
+        [uid(), group],
+      ),
+      /Forbidden/,
+    );
+    assert.equal((await action("👍"))[0].reactions[b], "👍");
+    await as(a);
+    assert.equal((await action("pin"))[0].pinned, true);
+    await as(b);
+  }
   assert.equal(groupPost.parse(post).group_id, group);
   assert.throws(() => groupPost.parse({ ...post, body: " " }));
   assert.equal((await postToGroup())[0].sender, b);

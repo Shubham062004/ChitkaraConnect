@@ -29,11 +29,17 @@ export type CampusGroup = z.infer<typeof campusGroup>;
 export const membership = z.uuid();
 
 export const groupPost = z.object({
+  parent: z.uuid().nullish(),
+  mentioned: z.uuid().nullish(),
+  announcement: z.boolean().optional(),
   id: z.uuid(),
   group_id: membership,
   body: z.string().trim().min(1).max(2000),
 });
 export const groupMessage = groupPost.extend({
+  pinned: z.boolean().optional(),
+  removed: z.boolean().optional(),
+  reactions: z.record(z.string(), z.string()).optional(),
   sender: z.uuid(),
   sender_name: z.string(),
   created_at: z.string(),

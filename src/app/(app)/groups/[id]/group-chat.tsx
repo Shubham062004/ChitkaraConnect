@@ -22,12 +22,19 @@ export function GroupChat({
   group,
   me,
   initial,
+  manager,
 }: {
   group: string;
   me: string;
+  manager: boolean;
   initial: GroupMessage[];
 }) {
   const [messages, setMessages] = useState(initial);
+  const [pins, setPins] = useState<GroupMessage[]>([]);
+  const [parent, setParent] = useState<GroupMessage>();
+  const [mention, setMention] = useState<string>();
+  const [announcement, setAnnouncement] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -42,6 +49,10 @@ export function GroupChat({
   const draft = useRef<{ id: string; body: string }>(null);
   const inFlight = useRef(false);
   const receive = useCallback((items: GroupMessage[]) => {
+    setPins((previous) => [
+      ...previous.filter((p) => !items.some((i) => i.id === p.id)),
+      ...items.filter((i) => i.pinned),
+    ]);
     setMessages((previous) => {
       const byId = new Map(previous.map((item) => [item.id, item]));
       for (const item of items) byId.set(item.id, item);
@@ -72,7 +83,7 @@ export function GroupChat({
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "group_messages",
           filter: "group_id=eq." + group,
@@ -86,6 +97,14 @@ export function GroupChat({
         if (status === "SUBSCRIBED") void sync();
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
           setOffline(true);
+      });
+    void db
+      .from("group_messages")
+      .select("*")
+      .eq("group_id", group)
+      .eq("pinned", true)
+      .then(({ data }) => {
+        if (data) setPins(groupMessage.array().parse(data));
       });
     const timer = setInterval(sync, 20000);
     document.addEventListener("visibilitychange", sync);
@@ -142,6 +161,16 @@ export function GroupChat({
     }
   }
 
+  async function act(item: GroupMessage, action: string) {
+    if (action === "remove" && !confirm("Remove this post?")) return;
+    const { data, error } = await browser().rpc("group_post_action", {
+      p_id: item.id,
+      p_action: action,
+    });
+    const parsed = groupMessage.safeParse(data);
+    if (error || !parsed.success) setError("Could not update this post.");
+    else receive([parsed.data]);
+  }
   async function send() {
     const body = text.trim();
     if (!body || inFlight.current) return;
@@ -154,6 +183,9 @@ export function GroupChat({
       const result = await sendGroupMessage({
         group_id: group,
         ...draft.current,
+        parent: parent?.id,
+        mentioned: mention,
+        announcement,
       });
       if (result.error) {
         setError(result.error);
@@ -162,6 +194,9 @@ export function GroupChat({
       atEnd.current = true;
       receive([result.message]);
       setText("");
+      setParent(undefined);
+      setMention(undefined);
+      setAnnouncement(false);
       draft.current = null;
     } catch {
       setError("Could not send the message. Try again.");
@@ -176,6 +211,21 @@ export function GroupChat({
       aria-label="Group chat"
       className="min-h-48 flex flex-1 flex-col gap-2"
     >
+      <div className="flex min-h-10 justify-between text-sm text-purple-200">
+        <button onClick={() => setPinnedOnly(!pinnedOnly)}>
+          {pinnedOnly ? "All messages" : "Pinned (" + pins.length + ")"}
+        </button>
+        {manager && (
+          <label>
+            <input
+              type="checkbox"
+              checked={announcement}
+              onChange={(e) => setAnnouncement(e.target.checked)}
+            />{" "}
+            Announcement
+          </label>
+        )}
+      </div>
       {offline && (
         <p role="status" className="text-sm text-zinc-400">
           Reconnecting…
@@ -201,7 +251,7 @@ export function GroupChat({
           </button>
         )}
         {!messages.length && <p className="empty">Say hello to the group.</p>}
-        {messages.map((message) => {
+        {(pinnedOnly ? pins : messages).map((message) => {
           const mine = message.sender === me;
           return (
             <div key={message.id} className={mine ? "bubble mine" : "bubble"}>
@@ -210,7 +260,74 @@ export function GroupChat({
                   {message.sender_name}
                 </p>
               )}
+              {message.announcement && (
+                <p className="text-xs font-bold text-yellow-200">
+                  Announcement
+                </p>
+              )}
+              {message.pinned && <span>📌 </span>}
+              {message.mentioned === me && <small>Mentioned you</small>}
+              {message.parent && (
+                <blockquote className="line-clamp-2 border-l pl-2 text-xs">
+                  {messages.find((m) => m.id === message.parent)?.body ??
+                    "Earlier post"}
+                </blockquote>
+              )}
               {message.body}
+              {!message.removed && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer py-2">
+                    Actions {Object.values(message.reactions ?? {}).join("")}
+                  </summary>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="p-2"
+                      onClick={() => {
+                        setParent(message);
+                        setPinnedOnly(false);
+                      }}
+                    >
+                      Reply
+                    </button>
+                    {!mine && (
+                      <button
+                        className="p-2"
+                        onClick={() => {
+                          setMention(message.sender);
+                          setText("@" + message.sender_name + " " + text);
+                        }}
+                      >
+                        Mention
+                      </button>
+                    )}
+                    {["👍", "❤️", "😂"].map((v) => (
+                      <button
+                        className="p-2"
+                        key={v}
+                        onClick={() => act(message, v)}
+                      >
+                        {v}
+                      </button>
+                    ))}
+                    {manager && (
+                      <button
+                        className="p-2"
+                        onClick={() => act(message, "pin")}
+                      >
+                        {message.pinned ? "Unpin" : "Pin"}
+                      </button>
+                    )}
+                    {(mine || manager) && (
+                      <button
+                        className="p-2"
+                        onClick={() => act(message, "remove")}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </details>
+              )}
               {!mine && <Report kind="group_message" target={message.id} />}
               <small suppressHydrationWarning>
                 {new Date(message.created_at).toLocaleTimeString("en-IN", {
@@ -222,6 +339,18 @@ export function GroupChat({
           );
         })}
       </div>
+      {(parent || mention) && (
+        <button
+          className="truncate text-sm text-purple-200"
+          onClick={() => {
+            setParent(undefined);
+            setMention(undefined);
+          }}
+        >
+          {parent ? "Reply to " + parent.sender_name : "Mention selected"} ·
+          Cancel
+        </button>
+      )}
       {error && (
         <p role="alert" className="text-sm text-rose-300">
           {error}

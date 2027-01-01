@@ -68,6 +68,7 @@ export default async function GroupDetails({
       <GroupChat
         key={id}
         group={id}
+        manager={!!(group.owner || group.moderator)}
         me={profile.id}
         initial={groupMessage.array().parse(history.data).reverse()}
       />
