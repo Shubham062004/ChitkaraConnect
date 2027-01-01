@@ -31,6 +31,12 @@
 - `f45233b` added row-locked private opens. `899a2bd` enabled the approved synthetic staging job. `709a8da` added capture and viewing. `71df515` added the optional scheduler and isolation tests.
 - Staging reported one preserved synthetic message and zero remaining expired payloads after a successful scheduled run. Local tests cover sender and outsider denial, single-use access, replay and expiry.
 - Production snap delivery stays disabled. The deletion authorization covers synthetic staging data only.
-- Next is V2.5.0 advanced groups.
+- Released at `59453a4`.
+
+## V2.5.0
+
+- `65a2e92` added group permissions, `8a57dfb` connected membership controls and `f4cb96f` added post actions. `86f283b` added group images.
+- Local database tests cover private entry, capacity, bans, ownership transfer, member roles and media authorization. Existing groups retain their members and history. Ownerless groups require verified assignment.
+- Next is V2.6.0 stories and status.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

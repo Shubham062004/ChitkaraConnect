@@ -18,7 +18,7 @@ Replies, reactions, edit/delete, copy/forward, voice messages, videos, documents
 
 Camera/gallery capture, photo/video snaps, view-once and 24-hour expiration, opened status, private storage, atomic consumption, automatic cleanup and reporting. Disclose screenshot limitations.
 
-## V2.5.0 — Advanced Groups
+## V2.5.0 — Advanced Groups (released)
 
 Group photos/covers, categories, search, public/private groups, join requests, invitations, member lists, roles, ownership transfer, remove/ban/leave/delete, announcements, pinned messages, mentions, media, replies, reactions and moderation. Default 250 members, configurable.
 

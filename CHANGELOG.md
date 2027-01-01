@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0
+
+- Added group search, categories, membership limits, private approval, invitations and role controls.
+- Added directory images, member photos, announcements, pins, replies, reactions, mentions and moderation.
+
 ## 2.4.0
 
 - Added camera and gallery snaps with one-time or 24-hour access, opened status and reporting.

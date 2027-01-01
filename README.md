@@ -1,4 +1,4 @@
-# ChitConnect 2.4.0
+# ChitConnect 2.5.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -13,6 +13,12 @@ The snap feature is enabled on staging. In a connected chat open the menu and ch
 Media stays in a private database table, limited to 2 MB per item and 48 MB in total. Access expires after 24 hours. Only the message and opened status remain after payload cleanup.
 
 Production snap sending stays off. The [private snap migration](supabase/migrations/20270101001600_private_snaps.sql) adds the server API. The [optional scheduler](supabase/optional/snap_expiration.sql) deletes expired payloads every minute and requires explicit authorization for the target environment. Enable the server flag `SNAP_EXPIRY_CONFIGURED=true` only after configuring and verifying cleanup. The staging fixture job is limited to synthetic accounts.
+
+## Advanced groups
+
+Search by name, description or category. Public groups allow direct joins. Private groups require approval or an invitation. New groups default to 250 members and support limits from 2 to 1,000. Directory photos and covers are visible to signed-in students. Group messages and shared photos require active membership.
+
+Open Members to invite connections, review requests, assign moderators, transfer ownership or leave. Owners must transfer before leaving. Deleting a group hides it and preserves stored records. Legacy groups without a recorded owner remain unassigned. Group managers can post announcements, pin messages and moderate posts. Members can reply, mention a sender and react. Apply migrations through `20270101002000_group_media.sql`.
 
 ## What you can do
 
