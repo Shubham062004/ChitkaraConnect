@@ -67,7 +67,7 @@ function StoryMedia({ item }: { item: Story }) {
   );
 }
 export function Stories() {
-  const { rooms, me } = useInbox();
+  const { rooms, me, settings } = useInbox();
   const friends = rooms
     .filter((r) => r.request_status === "accepted")
     .map((r) => r.person);
@@ -203,6 +203,7 @@ export function Stories() {
       ? "You"
       : (friends.find((f) => f.id === id)?.name ?? "Connection");
   }
+  if (!settings.stories) return null;
   const index = item ? items.findIndex((s) => s.id === item.id) : -1;
   return (
     <>

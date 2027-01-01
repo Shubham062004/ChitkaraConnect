@@ -1,3 +1,4 @@
+import { Dashboard } from "./dashboard";
 import { Review } from "./review";
 import { notFound } from "next/navigation";
 import { account, server } from "@/lib/server";
@@ -24,6 +25,7 @@ export default async function Admin() {
     <main className="account mx-auto w-full max-w-md px-5 py-10">
       <p className="text-sm font-semibold text-purple-300">ChitConnect</p>
       <h1 className="mb-6 text-3xl font-bold">Administration</h1>
+      <Dashboard />
       <section className="mb-6 space-y-3">
         <h2 className="text-xl font-semibold">Reports and appeals</h2>
         {queue.error ? (

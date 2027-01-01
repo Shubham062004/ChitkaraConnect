@@ -46,6 +46,7 @@ try {
     "group_post_action",
     "group_roster",
     "inbox",
+    "manage_site",
     "message_action",
     "my_blocks",
     "open_snap",
@@ -102,6 +103,26 @@ try {
   await run("update profiles set is_admin=true where id=$1", [adminId]);
   await run("set role authenticated");
   assert.deepEqual(await dashboard(), [{ id: adminId }]);
+  {
+    const admin = async (action, value = null) =>
+      (await run("select manage_site($1,null,$2) result", [action, value]))[0]
+        .result;
+    assert.equal((await admin("summary")).scope, "owner");
+    await admin("maintenance", "true");
+    assert.equal((await admin("summary")).settings.maintenance, true);
+    await admin("maintenance", "false");
+    assert.equal((await admin("audit")).length, 2);
+    await run("reset role");
+    await run("update profiles set admin_scope='moderator' where id=$1", [
+      adminId,
+    ]);
+    await run("set role authenticated");
+    await assert.rejects(admin("ban"), /Owner required/);
+    await assert.rejects(admin("students"), /Owner required/);
+    await as(a);
+    await assert.rejects(admin("summary"), /Forbidden/);
+  }
+
   await as(a);
   assert.deepEqual(await dashboard(), []);
   await run("set role anon");

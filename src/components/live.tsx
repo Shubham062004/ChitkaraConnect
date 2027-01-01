@@ -19,7 +19,9 @@ type Preference = {
   muted: boolean;
   archived: boolean;
 };
+type Settings = { stories: boolean; new_groups: boolean };
 type Live = {
+  settings: Settings;
   prefs: Record<string, Preference>;
   drafts: Map<string, string>;
   me: string;
@@ -34,10 +36,12 @@ export function useInbox() {
 }
 
 export function LiveInbox({
+  settings = { stories: true, new_groups: true },
   me,
   initial,
   children,
 }: {
+  settings?: Settings;
   me: Person;
   initial: Conversation[];
   children: React.ReactNode;
@@ -131,7 +135,16 @@ export function LiveInbox({
   }, [path, refresh]);
   return (
     <Context.Provider
-      value={{ prefs, drafts, me: me.id, rooms, online, refresh, failed }}
+      value={{
+        settings,
+        prefs,
+        drafts,
+        me: me.id,
+        rooms,
+        online,
+        refresh,
+        failed,
+      }}
     >
       {children}
       <Navigation

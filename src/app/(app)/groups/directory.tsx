@@ -1,5 +1,6 @@
 "use client";
 
+import { useInbox } from "@/components/live";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -51,6 +52,7 @@ export function Directory({
   joined: CampusGroup[];
   available: CampusGroup[];
 }) {
+  const { settings } = useInbox();
   const [search, setSearch] = useState("");
   const matches = (g: CampusGroup) =>
     [g.name, g.category, g.description]
@@ -116,6 +118,7 @@ export function Directory({
       <header ref={heading}>
         <h1>Groups</h1>
         <button
+          hidden={!settings.new_groups}
           className="new-group"
           disabled={disabled}
           onClick={() => {
@@ -230,7 +233,7 @@ export function Directory({
                 <>
                   <p>No groups yet.</p>
                   <button
-                    disabled={disabled}
+                    disabled={disabled || !settings.new_groups}
                     onClick={() => {
                       setError("");
                       setOpen(true);
