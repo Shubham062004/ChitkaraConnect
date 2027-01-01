@@ -1,4 +1,4 @@
-# ChitConnect 2.5.0
+# ChitConnect 2.6.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -19,6 +19,10 @@ Production snap sending stays off. The [private snap migration](supabase/migrati
 Search by name, description or category. Public groups allow direct joins. Private groups require approval or an invitation. New groups default to 250 members and support limits from 2 to 1,000. Directory photos and covers are visible to signed-in students. Group messages and shared photos require active membership.
 
 Open Members to invite connections, review requests, assign moderators, transfer ownership or leave. Owners must transfer before leaving. Deleting a group hides it and preserves stored records. Legacy groups without a recorded owner remain unassigned. Group managers can post announcements, pin messages and moderate posts. Members can reply, mention a sender and react. Apply migrations through `20270101002000_group_media.sql`.
+
+## Stories and status
+
+Open Chats and tap + Story. Share text, a photo or a video with a caption. Visibility defaults to current connections and you can limit it to selected connections. Stories disappear after 24 hours. Open your own story for viewers, reactions and deletion. Reply to a connection privately, report a story or mute its author. Muted authors appear in the composer. Expiration and deletion remove access. Stored files remain until account cleanup. Apply migrations through `20270101002100_stories.sql`.
 
 ## What you can do
 

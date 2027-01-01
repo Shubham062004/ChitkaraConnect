@@ -22,7 +22,7 @@ Camera/gallery capture, photo/video snaps, view-once and 24-hour expiration, ope
 
 Group photos/covers, categories, search, public/private groups, join requests, invitations, member lists, roles, ownership transfer, remove/ban/leave/delete, announcements, pinned messages, mentions, media, replies, reactions and moderation. Default 250 members, configurable.
 
-## V2.6.0 — Stories & Status
+## V2.6.0 — Stories & Status (released)
 
 Photo/video/text stories, captions, viewer, progress, 24-hour expiration, viewers list, replies, reactions, deletion, mute, reporting and privacy controls. Connections-only visibility by default.
 

@@ -37,6 +37,11 @@
 
 - `65a2e92` added group permissions, `8a57dfb` connected membership controls and `f4cb96f` added post actions. `86f283b` added group images.
 - Local database tests cover private entry, capacity, bans, ownership transfer, member roles and media authorization. Existing groups retain their members and history. Ownerless groups require verified assignment.
-- Next is V2.6.0 stories and status.
+- Released at `aa440ef`.
+
+## V2.6.0
+
+- `6058b36` added story permissions and `8373deb` added the composer and viewer. Database checks cover unauthorized viewers, audience selection, owner controls, reactions and mute. Production confirmed RLS and guest denial.
+- Next is V2.7.0 notifications and PWA.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

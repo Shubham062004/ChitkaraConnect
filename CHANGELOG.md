@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0
+
+- Added text and media stories, audience selection, progress, viewers, reactions, replies, reporting and mute controls.
+
 ## 2.5.0
 
 - Added group search, categories, membership limits, private approval, invitations and role controls.
