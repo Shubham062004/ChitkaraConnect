@@ -181,6 +181,7 @@ export function useThread(room: string, history: Message[]) {
     onScroll,
     signal,
     more,
+    receive,
     submit,
   };
 }

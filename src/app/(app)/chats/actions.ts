@@ -25,7 +25,7 @@ export async function close(input: unknown) {
 }
 
 export async function send(input: unknown) {
-  const { room, id, body, file } = outbound.parse(input);
+  const { room, id, body, file, parent } = outbound.parse(input);
   const db = await server();
   let path = null;
   if (file) {
@@ -47,7 +47,8 @@ export async function send(input: unknown) {
     if (error && !/already exists|duplicate/i.test(error.message))
       return { error: "Photo upload failed." };
   }
-  const { data, error } = await db.rpc("send_message", {
+  const { data, error } = await db.rpc(parent ? "send_reply" : "send_message", {
+    ...(parent ? { p_parent: parent } : {}),
     p_room: room,
     p_id: id,
     p_body: body ?? null,

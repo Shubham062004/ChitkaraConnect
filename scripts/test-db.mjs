@@ -42,11 +42,13 @@ try {
     "explore",
     "export_records",
     "inbox",
+    "message_action",
     "my_blocks",
     "reactivate_my_account",
     "respond_to_chat_request",
     "retract_swipe",
     "send_message",
+    "send_reply",
     "submit_case",
     "swipe",
     "unblock_student",
@@ -512,6 +514,39 @@ try {
   await as(b);
   await swipe(a, "right");
   assert.equal((await inbox())[0].request_status, "accepted");
+  {
+    const act = async (id, action, value = "") =>
+      message.parse(
+        wire(
+          (
+            await run("select * from message_action($1,$2,$3)", [
+              id,
+              action,
+              value,
+            ])
+          )[0],
+        ),
+      );
+    await as(c);
+    await assert.rejects(act(sent.id, "react", "👍"), /unavailable/);
+    await as(b);
+    await assert.rejects(act(sent.id, "edit", "another"), /unavailable/);
+    assert.equal((await act(sent.id, "react", "👍")).reactions[b], "👍");
+    await as(a);
+    const reply = (parent) =>
+      run("select * from send_reply($1,$2,'a reply',null,$3)", [
+        room,
+        uid(),
+        parent,
+      ]);
+    await assert.rejects(reply(uid()), /unavailable/);
+    const [response] = await reply(sent.id);
+    assert.equal(response.reply_to, sent.id);
+    assert.equal((await act(response.id, "edit", "updated")).body, "updated");
+    assert.ok((await act(response.id, "remove")).removed_at);
+    await assert.rejects(act(response.id, "edit", "no"), /unavailable/);
+    await as(b);
+  }
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
   const objects = () =>

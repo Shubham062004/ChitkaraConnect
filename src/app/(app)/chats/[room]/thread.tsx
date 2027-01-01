@@ -1,4 +1,5 @@
 "use client";
+import { MessageActions } from "./message-actions";
 import { Report } from "@/components/report";
 import Link from "next/link";
 import Image from "next/image";
@@ -40,8 +41,10 @@ export function Thread({
     onScroll,
     signal,
     more,
+    receive,
     submit,
   } = useThread(room, history);
+  const [parent, setParent] = useState<string>();
   const [text, setText] = useState("");
   const [file, setFile] = useState<File>();
   const [menu, setMenu] = useState<"menu" | "End chat" | "Block">();
@@ -131,8 +134,26 @@ export function Thread({
           const mine = m.sender === me;
           return (
             <div key={m.id} className={"bubble " + (mine ? "mine" : "")}>
+              {m.reply_to && (
+                <blockquote className="mb-1 line-clamp-2 border-l-2 border-purple-300 pl-2 text-xs">
+                  {messages.find((v) => v.id === m.reply_to)?.body ??
+                    "Earlier message or photo"}
+                </blockquote>
+              )}
               {m.image ? <Photo path={m.image} /> : m.body}
-              {!mine && (
+              {m.edited_at && !m.removed_at && (
+                <span className="text-xs"> · edited</span>
+              )}
+              {!m.removed_at && (
+                <MessageActions
+                  item={m}
+                  mine={mine}
+                  rooms={rooms}
+                  reply={() => setParent(m.id)}
+                  receive={receive}
+                />
+              )}
+              {!mine && !m.removed_at && (
                 <Report kind={m.image ? "photo" : "message"} target={m.id} />
               )}
               <small suppressHydrationWarning>
@@ -196,18 +217,31 @@ export function Thread({
             ))}
           </div>
         )}
+        {parent && (
+          <button
+            className="flex min-h-11 items-center justify-between gap-2 text-xs"
+            onClick={() => setParent(undefined)}
+          >
+            <span className="truncate">
+              Reply to {messages.find((v) => v.id === parent)?.body ?? "photo"}
+            </span>
+            <X size={16} />
+          </button>
+        )}
         <form
           className="flex items-center gap-1 pt-2"
           onSubmit={(e) => {
             e.preventDefault();
             const item = outbound.safeParse({
               room,
+              parent,
               id: crypto.randomUUID(),
               body: file ? undefined : text,
               file,
             });
             if (!item.success) return;
             void submit(item.data);
+            setParent(undefined);
             setFile(undefined);
             setText("");
             setEmojis(false);
