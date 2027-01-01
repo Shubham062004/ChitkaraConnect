@@ -39,6 +39,7 @@ try {
     "deactivate_my_account",
     "decide_case",
     "deck",
+    "export_records",
     "inbox",
     "my_blocks",
     "reactivate_my_account",
@@ -374,6 +375,26 @@ try {
     .array()
     .parse(wire(await send(outbound.parse(input).id)));
   assert.equal(sent.body, input.body);
+  {
+    const records = (section, after = null) =>
+      run("select * from export_records($1,$2)", [section, after]);
+    const [own] = await records("messages");
+    assert.equal(own.record_data.text, input.body);
+    assert.deepEqual(await records("messages", own.cursor_id), []);
+    assert.equal((await records("profile"))[0].record_data.id, a);
+    for (const section of [
+      "memberships",
+      "group_posts",
+      "blocks",
+      "swipes",
+      "submissions",
+    ])
+      await records(section);
+    await assert.rejects(records("auth"), /Unknown section/);
+    await as(b);
+    assert.deepEqual(await records("messages"), []);
+    await as(a);
+  }
   {
     const report = async (kind, target) =>
       (await run("select submit_case($1,$2,'Testing') id", [kind, target]))[0]

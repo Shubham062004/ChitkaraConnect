@@ -1,3 +1,4 @@
+import { ExportData } from "@/components/export-data";
 import { Report } from "@/components/report";
 import { current, server } from "@/lib/server";
 import { z } from "zod";
@@ -45,6 +46,7 @@ export default async function Profile() {
           </p>
           <Report kind="appeal" target={profile.id} />
         </section>
+        <ExportData />
         <AccountSettings />
       </>
     );
@@ -66,6 +68,7 @@ export default async function Profile() {
         <DiscoverySetting paused={discoveryPaused} />
       )}
       {discoveryPaused !== null && <BlockList />}
+      <ExportData />
       <AccountSettings />
       <footer className="pb-2 text-center text-xs text-zinc-400 px-3">
         ChitConnect is an independent student community, not an official
