@@ -1,5 +1,6 @@
 "use client";
 
+import { browser } from "@/lib/browser";
 import { Report } from "@/components/report";
 import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -73,6 +74,8 @@ export default function Chats() {
   const { me, rooms, online, refresh, failed } = useInbox();
   const params = useSearchParams();
   const router = useRouter();
+  const friends = params.get("tab") === "friends";
+  const history = params.get("tab") === "history";
   const viewingRequests = params.get("tab") === "requests";
   const [busy, setBusy] = useState<string>();
   const [feedback, setFeedback] = useState("");
@@ -82,7 +85,33 @@ export default function Chats() {
   const incoming = requests.filter(
     (room) => room.request_status === "pending" && room.starter !== me,
   ).length;
-  const items = viewingRequests ? requests : messages;
+  const items = history
+    ? requests.filter((r) => r.request_status === "declined")
+    : friends
+      ? [...messages].sort((a, b) => a.person.name.localeCompare(b.person.name))
+      : viewingRequests
+        ? requests
+        : messages;
+  async function cancel(room: Conversation) {
+    if (busy) return;
+    setBusy(room.room);
+    setFeedback("");
+    try {
+      const { data } = await browser().rpc("retract_swipe", {
+        p_target: room.person.id,
+        p_room: room.room,
+        p_round: null,
+      });
+      setFeedback(
+        data ? "Request cancelled." : "This request is no longer pending.",
+      );
+      await refresh();
+    } catch {
+      setFeedback("Could not cancel. Try again.");
+    } finally {
+      setBusy(undefined);
+    }
+  }
 
   async function decide(room: Conversation, accept: boolean) {
     if (busy) return;
@@ -116,7 +145,9 @@ export default function Chats() {
       >
         <Link
           href="/chats"
-          aria-current={!viewingRequests ? "page" : undefined}
+          aria-current={
+            !friends && !history && !viewingRequests ? "page" : undefined
+          }
           className="grid min-h-11 flex-1 place-items-center rounded-xl text-sm font-semibold text-zinc-300 aria-[current=page]:bg-violet-600 aria-[current=page]:text-white"
         >
           Messages {unread ? "(" + unread + ")" : ""}
@@ -129,6 +160,22 @@ export default function Chats() {
           Requests {incoming ? "(" + incoming + ")" : ""}
         </Link>
       </div>
+      <nav className="flex justify-evenly text-sm text-purple-200">
+        <Link
+          href="/chats?tab=friends"
+          className="py-3 aria-[current=page]:underline"
+          aria-current={friends ? "page" : undefined}
+        >
+          Friends ({messages.length})
+        </Link>
+        <Link
+          href="/chats?tab=history"
+          className="py-3 aria-[current=page]:underline"
+          aria-current={history ? "page" : undefined}
+        >
+          Declined requests
+        </Link>
+      </nav>
       {failed && (
         <button onClick={refresh} className="text-rose-300">
           Could not refresh · Retry
@@ -141,9 +188,13 @@ export default function Chats() {
       )}
       {!items.length && (
         <p className="empty">
-          {viewingRequests
-            ? "Requests you send or receive will appear here."
-            : "Accepted chats will appear here."}
+          {history
+            ? "No declined requests."
+            : friends
+              ? "Accepted connections will appear here."
+              : viewingRequests
+                ? "Requests you send or receive will appear here."
+                : "Accepted chats will appear here."}
         </p>
       )}
       {items.map((room) => {
@@ -177,7 +228,7 @@ export default function Chats() {
               <p className="truncate font-semibold">{name}</p>
               {accepted ? (
                 <p className="truncate text-sm text-zinc-400">
-                  {room.preview ?? "Say hello"}
+                  {friends ? room.person.course : (room.preview ?? "Say hello")}
                 </p>
               ) : (
                 <>
@@ -222,6 +273,15 @@ export default function Chats() {
             className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"
           >
             {content}
+            {!isIncoming && room.request_status === "pending" && (
+              <button
+                className="min-h-11 px-2 text-sm text-purple-200"
+                disabled={!!busy}
+                onClick={() => cancel(room)}
+              >
+                Cancel
+              </button>
+            )}
             {canRespond && (
               <div className="flex shrink-0 gap-2">
                 <button

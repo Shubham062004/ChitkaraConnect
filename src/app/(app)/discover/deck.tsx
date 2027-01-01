@@ -1,4 +1,5 @@
 "use client";
+import { browser } from "@/lib/browser";
 import { Report } from "@/components/report";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -19,6 +20,36 @@ import { batch, swipe } from "./actions";
 
 export function Deck({ me }: { me: Person }) {
   const [selection, setSelection] = useState(() => filters.parse({}));
+  const [last, setLast] = useState<{
+    card: Person;
+    id: string;
+    round: string;
+    room: string | null;
+  }>();
+  async function undo() {
+    if (!last || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const { data } = await browser().rpc("retract_swipe", {
+        p_target: last.id,
+        p_round: last.round,
+        p_room: last.room,
+      });
+      if (data) {
+        setRequest(undefined);
+        setEmpty(false);
+        setError(false);
+        setQueue((q) => [last.card, ...q.filter((p) => p.id !== last.id)]);
+        setLast(undefined);
+      } else setError(true);
+    } catch {
+      setError(true);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   const [queue, setQueue] = useState<Person[]>([]);
   const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -112,6 +143,13 @@ export function Deck({ me }: { me: Person }) {
         }),
       ]);
       if (response.error === "retry") throw Error();
+      if (!response.error)
+        setLast({
+          card,
+          id: card.id,
+          round: round.current,
+          room: response.result?.room ?? null,
+        });
       if (response.result) setRequest(response.result.room);
       setQueue((q) => q.slice(1));
     } catch {
@@ -126,12 +164,22 @@ export function Deck({ me }: { me: Person }) {
     <>
       <header>
         <Logo variant="icon" />
+        {last && (
+          <button
+            disabled={busy}
+            onClick={undo}
+            className="min-h-11 px-2 text-sm text-purple-200"
+          >
+            Undo
+          </button>
+        )}
         <FilterMenu
           age={me.age}
           value={selection}
           disabled={busy}
           apply={(next) => {
             setSelection(next);
+            setLast(undefined);
             setError(false);
             setEmpty(false);
             setQueue([]);

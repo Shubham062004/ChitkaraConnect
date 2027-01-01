@@ -45,6 +45,7 @@ try {
     "my_blocks",
     "reactivate_my_account",
     "respond_to_chat_request",
+    "retract_swipe",
     "send_message",
     "submit_case",
     "swipe",
@@ -346,6 +347,25 @@ try {
   );
   await assert.rejects(swipe(pending, "right"), /unavailable/);
   await swipe(c, "left");
+  const withdraw = async (target, room = null) =>
+    (await run("select retract_swipe($1,$2,$3) ok", [target, round, room]))[0]
+      .ok;
+  assert.equal(await withdraw(c), true);
+  assert.ok((await deck()).includes(c));
+  await swipe(c, "left");
+  const pendingRoom = (await swipe(b, "right")).room;
+  await as(b);
+  assert.equal(await withdraw(a, pendingRoom), false);
+  await as(a);
+  assert.equal(await withdraw(b, pendingRoom), true);
+  assert.deepEqual(await run("select * from inbox()"), []);
+  await assert.rejects(swipe(b, "right"), /wait/);
+  await run("reset role");
+  await run(
+    "update swipes set last_request_at=now()-interval '2 minutes' where swiper_id=$1 and target_id=$2",
+    [a, b],
+  );
+  await run("set role authenticated");
   const { room } = await swipe(b, "right");
   assert.deepEqual(await deck(), []);
   assert.deepEqual(await deck(uid()), [c]);
