@@ -1,6 +1,6 @@
 # V2 progress
 
-## V2.0.0
+## V2.0.0 (v2.0.0 at `e15be2c`)
 
 - `92f6d51` introduced dedicated admin profiles and the normal login route. The forward migration applied to staging and production. Both deny role changes by browser clients. Production retained one admin.
 - `6342c09` moved operational drills out of V2. The [version checklist](V2.0.0-IMPLEMENTATION.md) follows the simplified scope. [Deferred work](V3-BACKLOG.md) does not gate releases.
@@ -8,7 +8,7 @@
 
 ## V2.1.0 in progress
 
-- Discovery pause and owner-only unblock are implemented for migrated environments (`4786acb`, `2348109`, `1033fe9`, `78485ac`). The staging SQL and browser tests covered stale swipes, group visibility and closed-room isolation.
-- Next, implement reports, moderation, appeals, safety rules, privacy, data export and retention, then finish policy pages and promote tested SQL.
+- Discovery pause and owner-only unblock are implemented for migrated environments (`4786acb`, `2348109`, `1033fe9`, `78485ac`). The forward migrations promote the tested SQL. The normal database suite now covers stale swipes, group visibility and closed-room isolation.
+- Next, implement reports, moderation, appeals, safety rules, privacy, data export and retention, then finish policy pages.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

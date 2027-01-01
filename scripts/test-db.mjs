@@ -24,14 +24,6 @@ try {
     .sort()) {
     await db.exec(await readFile(directory + "/" + file, "utf8"));
   }
-  const staging = process.argv.includes("--staging");
-  if (staging) {
-    for (const file of (await readdir("supabase/staging"))
-      .filter((f) => f.endsWith(".sql"))
-      .sort()) {
-      await db.exec(await readFile("supabase/staging/" + file, "utf8"));
-    }
-  }
   const publicFunctions = await run(`
     select p.proname,
       has_function_privilege('anon',p.oid,'execute') as guest,
@@ -47,12 +39,12 @@ try {
     "deactivate_my_account",
     "deck",
     "inbox",
-    ...(staging ? ["my_blocks"] : []),
+    "my_blocks",
     "reactivate_my_account",
     "respond_to_chat_request",
     "send_message",
     "swipe",
-    ...(staging ? ["unblock_student"] : []),
+    "unblock_student",
   ];
   assert.deepEqual(
     publicFunctions.filter((f) => f.member).map((f) => f.proname),
@@ -285,7 +277,7 @@ try {
       "update profiles set discovery_paused=$2 where id=$1 returning discovery_paused",
       [id, value],
     );
-  if (staging) {
+  {
     assert.deepEqual(await pause(b, true), []);
     assert.deepEqual(await pause(a, true), [{ discovery_paused: true }]);
     assert.deepEqual(await deck(), []);
@@ -367,7 +359,7 @@ try {
   assert.equal((await inbox())[0].request_status, "accepted");
   await as(a);
   assert.equal((await inbox())[0].request_status, "accepted");
-  if (staging) {
+  {
     await pause(a, true);
     assert.equal((await inbox())[0].request_status, "accepted");
   }
@@ -380,7 +372,7 @@ try {
     .array()
     .parse(wire(await send(outbound.parse(input).id)));
   assert.equal(sent.body, input.body);
-  if (staging) {
+  {
     await pause(a, false);
     console.log(
       "Discovery pause, owner-only updates, stale swipe denial and ongoing chat passed.",
@@ -480,7 +472,7 @@ try {
       .deactivated_at !== null,
     true,
   );
-  if (staging) {
+  {
     await as(c);
     assert.deepEqual(await run("select * from my_blocks()"), [
       { user_id: b, display_name: null },
@@ -505,7 +497,7 @@ try {
     null,
   );
   await run("reset role");
-  if (staging) {
+  {
     await run("set role authenticated");
     const list = () => run("select * from my_blocks()");
     const unblock = async (id) =>

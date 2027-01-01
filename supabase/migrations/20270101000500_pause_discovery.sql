@@ -1,4 +1,4 @@
--- V2.1 staging only. Existing profile RLS limits edits to the owner.
+-- Existing profile RLS limits edits to the owner.
 alter table public.profiles add column discovery_paused boolean not null default false;
 grant update(discovery_paused) on public.profiles to authenticated;
 

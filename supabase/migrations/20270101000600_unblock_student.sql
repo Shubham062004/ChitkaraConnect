@@ -1,4 +1,4 @@
--- Staging only. Never expose the reverse block list or private profile fields.
+-- Never expose the reverse block list or private profile fields.
 create function public.my_blocks() returns table(user_id uuid, display_name text)
 language sql stable security definer set search_path='' as $$
   select b.blocked, case when p.deactivated_at is null then p.name else null end

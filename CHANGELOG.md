@@ -1,6 +1,6 @@
 # Changelog
 
-## Staging only (target 2.1.0)
+## Unreleased (target 2.1.0)
 
 - Added a discovery pause switch and server-side swipe restrictions.
 - Added a private block list and confirmed unblock flow. Previously closed direct chats stay closed.

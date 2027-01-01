@@ -103,7 +103,7 @@ npm.cmd start
 
 `npm test` applies the migrations to a disposable PGlite database with stand-ins for the Supabase schemas. It exercises SQL behavior under authenticated roles. It cannot test the hosted Auth, Storage or WebSocket services.
 
-See the [V2 roadmap](docs/V2-ROADMAP.md), [release progress](docs/V2-IMPLEMENTATION.md), [architecture](docs/architecture.md), [deployment notes](docs/operations.md) and [changelog](CHANGELOG.md). Production migrations live under `supabase/migrations`. The separate staging directory holds unreleased privacy work.
+See the [V2 roadmap](docs/V2-ROADMAP.md), [release progress](docs/V2-IMPLEMENTATION.md), [architecture](docs/architecture.md), [deployment notes](docs/operations.md) and [changelog](CHANGELOG.md). Production migrations live under `supabase/migrations`. Under Profile, pause discovery without losing existing chats or manage blocked accounts. Unblocking leaves closed conversations closed.
 
 ## Manual acceptance checks
 
