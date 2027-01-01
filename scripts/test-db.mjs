@@ -501,6 +501,12 @@ try {
     assert.deepEqual(await run("select * from messages"), []);
     await run("select decide_case($1,'dismiss')", [ticket.id]);
     assert.deepEqual(await objects(), []);
+    assert.deepEqual(
+      await run("select reason,evidence from safety_cases where id=$1", [
+        ticket.id,
+      ]),
+      [],
+    );
     console.log(
       "Reported image access opens only to reviewers and ends on resolution.",
     );

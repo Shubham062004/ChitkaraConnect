@@ -105,6 +105,7 @@ for (const path of [
   "/matches",
 ]) {
   const adminPath = path === "/admin" || path.startsWith("/admin/");
+  assert.equal(routeFor("/policies", "guest"), null);
   assert.equal(routeFor(path, "admin"), adminPath ? null : "/admin");
   const entry = ["/login", "/signup"].includes(path);
   assert.equal(

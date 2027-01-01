@@ -42,7 +42,7 @@ try {
       ? route.continue()
       : route.abort(),
   );
-  for (const path of ["/", "/login", "/signup"]) {
+  for (const path of ["/", "/login", "/signup", "/policies"]) {
     const response = await page.goto(base + path);
     assert.equal(response.status(), 200);
     assert.match(response.headers()["cache-control"], /no-store/);

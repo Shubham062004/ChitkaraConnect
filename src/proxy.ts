@@ -70,6 +70,7 @@ export async function proxy(request: NextRequest) {
   if (
     (data?.restricted_until === "infinity" ||
       Date.parse(data?.restricted_until) > Date.now()) &&
+    path !== "/policies" &&
     path !== "/profile" &&
     path !== "/profile/password"
   ) {

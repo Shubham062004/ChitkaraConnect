@@ -246,6 +246,16 @@ export function AccountForm({
             <input type="email" value={email} readOnly />
           </label>
         )}
+        {creating && (
+          <Link
+            className="flex min-h-12 items-center text-sm text-purple-300"
+            href="/policies"
+            target="_blank"
+            rel="noopener"
+          >
+            Review privacy, terms and community guidelines
+          </Link>
+        )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
           {busy

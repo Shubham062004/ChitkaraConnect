@@ -46,6 +46,9 @@ export default async function Profile() {
           </p>
           <Report kind="appeal" target={profile.id} />
         </section>
+        <Link href="/policies" className="py-3 text-sm text-purple-300">
+          Privacy, terms and guidelines
+        </Link>
         <ExportData />
         <AccountSettings />
       </>
@@ -68,6 +71,9 @@ export default async function Profile() {
         <DiscoverySetting paused={discoveryPaused} />
       )}
       {discoveryPaused !== null && <BlockList />}
+      <Link href="/policies" className="py-3 text-sm text-purple-300">
+        Privacy, terms and guidelines
+      </Link>
       <ExportData />
       <AccountSettings />
       <footer className="pb-2 text-center text-xs text-zinc-400 px-3">
