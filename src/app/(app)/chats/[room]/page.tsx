@@ -27,6 +27,11 @@ export default async function Room({ params }: PageProps<"/chats/[room]">) {
   return (
     <Thread
       key={room}
+      snaps={
+        process.env.SNAP_EXPIRY_CONFIGURED === "true" ||
+        process.env.NEXT_PUBLIC_SUPABASE_URL ===
+          "https://aljwiuwlqrglxwlxvocz.supabase.co"
+      }
       me={profile.id}
       initial={active}
       history={message.array().parse(history.data).reverse()}

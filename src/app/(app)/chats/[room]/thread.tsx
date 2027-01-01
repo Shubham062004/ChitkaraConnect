@@ -1,4 +1,5 @@
 "use client";
+import { SendSnap, Snap } from "./snap";
 import { HistorySearch } from "./history-search";
 import { Attach, Attachment } from "./attachment";
 import { browser } from "@/lib/browser";
@@ -23,10 +24,12 @@ export function Thread({
   me,
   initial,
   history,
+  snaps,
 }: {
   me: string;
   initial: Conversation;
   history: Message[];
+  snaps: boolean;
 }) {
   const { room, person } = initial;
   const { rooms, online, prefs, drafts, refresh } = useInbox();
@@ -168,7 +171,9 @@ export function Thread({
                     "Earlier message or photo"}
                 </blockquote>
               )}
-              {m.attachment && !m.removed_at ? (
+              {m.snap_once != null && !m.removed_at ? (
+                <Snap item={m} mine={mine} />
+              ) : m.attachment && !m.removed_at ? (
                 <Attachment item={m} />
               ) : m.image ? (
                 <Photo path={m.image} />
@@ -178,7 +183,7 @@ export function Thread({
               {m.edited_at && !m.removed_at && (
                 <span className="text-xs"> · edited</span>
               )}
-              {!m.removed_at && (
+              {!m.removed_at && m.snap_once == null && (
                 <MessageActions
                   item={m}
                   mine={mine}
@@ -387,6 +392,16 @@ export function Thread({
                     : ["Pin", "Mute", "Archive"][i]}
                 </button>
               ))}
+              {snaps && (
+                <SendSnap
+                  room={room}
+                  done={(m) => {
+                    receive([m]);
+                    setMenu(undefined);
+                    void refresh();
+                  }}
+                />
+              )}
               <button className="secondary" onClick={() => setMenu("End chat")}>
                 End chat
               </button>
