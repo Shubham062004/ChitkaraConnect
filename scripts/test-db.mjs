@@ -618,6 +618,25 @@ try {
     );
     await run("set role authenticated");
     assert.equal(await open(day.id), null);
+    await run("reset role");
+    const cleanup = (
+      await readFile("supabase/optional/snap_expiration.sql", "utf8")
+    ).split("$job$")[1];
+    await run(cleanup);
+    assert.equal((await run("select id from private.snap_payloads")).length, 2);
+    await run(
+      "update messages set expires_at=now()-interval '1 second' where id=$1",
+      [day.id],
+    );
+    await run(cleanup);
+    assert.deepEqual(await run("select id from private.snap_payloads"), [
+      { id: once.id },
+    ]);
+    assert.equal(
+      (await run("select id from messages where id=$1", [day.id])).length,
+      1,
+    );
+    await run("set role authenticated");
   }
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
