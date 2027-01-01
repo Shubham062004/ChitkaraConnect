@@ -217,7 +217,10 @@ export function GroupChat({
       className="min-h-48 flex flex-1 flex-col gap-2"
     >
       <div className="flex min-h-10 justify-between text-sm text-purple-200">
-        <button onClick={() => setPinnedOnly(!pinnedOnly)}>
+        <button
+          aria-pressed={pinnedOnly}
+          onClick={() => setPinnedOnly(!pinnedOnly)}
+        >
           {pinnedOnly ? "All messages" : "Pinned (" + pins.length + ")"}
         </button>
         {manager && (
@@ -381,7 +384,7 @@ export function GroupChat({
             ×
           </button>
         ) : (
-          <label className="icon cursor-pointer">
+          <label className="icon cursor-pointer focus-within:outline-2 focus-within:outline-purple-300">
             +
             <input
               className="sr-only"

@@ -75,6 +75,19 @@ try {
     }
   }
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const cached = await page.evaluate(async () => {
+    const out = [];
+    for (const key of await caches.keys())
+      for (const request of await (await caches.open(key)).keys())
+        out.push(new URL(request.url).pathname);
+    return out.sort();
+  });
+  assert.deepEqual(cached, [
+    "/icons/icon-192.png",
+    "/icons/icon-512.png",
+    "/manifest.webmanifest",
+    "/offline.html",
+  ]);
   await page.context().setOffline(true);
   await page.goto(base + "/chats");
   assert.match(await page.locator("h1").innerText(), /offline/);
@@ -98,7 +111,14 @@ try {
   assert.equal(await password.getAttribute("type"), "text");
   await page.keyboard.press("Enter");
   assert.equal(await password.getAttribute("type"), "password");
-  for (const path of ["/admin", "/profile", "/chats", "/groups", "/discover"]) {
+  for (const path of [
+    "/admin",
+    "/profile",
+    "/chats",
+    "/groups",
+    "/discover",
+    "/alerts",
+  ]) {
     await page.goto(base + path);
     assert.equal(page.url(), base + "/login");
   }

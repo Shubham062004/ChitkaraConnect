@@ -65,6 +65,7 @@ export function Navigation({ unread = 0 }: { unread?: number }) {
               {name === "Alerts" && count > 0 && (
                 <b
                   className="badge absolute -right-4 -top-1"
+                  role="status"
                   aria-label={count + " unread alerts"}
                 >
                   {Math.min(99, count)}

@@ -132,6 +132,15 @@ try {
     ),
     [],
   );
+  step = "chat menu keyboard support";
+  const menu = a.page.getByRole("button", { name: "Chat menu" });
+  await menu.focus();
+  await a.page.keyboard.press("Enter");
+  await a.page.getByRole("dialog", { name: "Chat options" }).waitFor();
+  await a.page.keyboard.press("Escape");
+  await a.page
+    .getByRole("dialog", { name: "Chat options" })
+    .waitFor({ state: "hidden" });
   step = "direct message";
   const body = randomUUID();
   let ready;
@@ -177,6 +186,16 @@ try {
   console.log(
     "Request profile, acceptance, direct Realtime event and received bubble passed.",
   );
+  step = "message actions";
+  const bubble = b.page.locator(".bubble").filter({ hasText: body });
+  await bubble.getByRole("button", { name: "Message actions" }).click();
+  await b.page.getByRole("button", { name: "👍", exact: true }).click();
+  await a.page
+    .locator(".bubble")
+    .filter({ hasText: body })
+    .getByRole("button", { name: "Message actions" })
+    .filter({ hasText: "👍" })
+    .waitFor();
   step = "private photo";
   await a.page.getByLabel("Choose photo").setInputFiles({
     name: "local.jpg",

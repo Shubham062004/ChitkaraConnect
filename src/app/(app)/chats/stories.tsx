@@ -315,7 +315,9 @@ export function Stories() {
               Unmute {name(id)}
             </button>
           ))}
-          <p role="status">{status}</p>
+          <p role="status" aria-live="polite">
+            {status}
+          </p>
           <button
             className="p-3"
             disabled={busy}
@@ -328,6 +330,7 @@ export function Stories() {
       {item && (
         <Modal label="Story viewer" onClose={() => setItem(undefined)}>
           <progress
+            aria-valuetext={"Story " + (index + 1) + " of " + items.length}
             aria-label="Story position"
             className="h-1 w-full"
             max={items.length || 1}

@@ -76,7 +76,10 @@ export function SendSnap({
             hours. {warning}
           </p>
           {["Camera", "Gallery"].map((label) => (
-            <label className="block py-3 text-purple-200" key={label}>
+            <label
+              className="block py-3 text-purple-200 focus-within:outline-2 focus-within:outline-purple-300"
+              key={label}
+            >
               {label}
               <input
                 className="sr-only"
