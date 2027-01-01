@@ -41,6 +41,8 @@ try {
     "deck",
     "explore",
     "export_records",
+    "group_action",
+    "group_roster",
     "inbox",
     "message_action",
     "my_blocks",
@@ -278,6 +280,49 @@ try {
   await assert.rejects(groupHistory(), /permission denied/);
   await run("set role authenticated");
   await as(a);
+  {
+    const [locked] = await run(
+      "insert into campus_groups(name,approval_required,capacity) values ('Study',true,2) returning id",
+    );
+    const act = async (action, target = null) =>
+      (
+        await run("select group_action($1,$2,$3) result", [
+          locked.id,
+          action,
+          target,
+        ])
+      )[0].result;
+    const roster = () => run("select * from group_roster($1)", [locked.id]);
+    await as(b);
+    await assert.rejects(
+      run("insert into group_members(group_id) values($1)", [locked.id]),
+      /Request required/,
+    );
+    assert.equal(await act("join"), "requested");
+    assert.deepEqual(await roster(), []);
+    await assert.rejects(act("approve", b), /Forbidden/);
+    await as(a);
+    await act("approve", b);
+    assert.equal((await roster()).length, 2);
+    await as(c);
+    await act("join");
+    await as(a);
+    await assert.rejects(act("approve", c), /full/);
+    await act("moderator", b);
+    await act("transfer", b);
+    await as(b);
+    await act("ban", a);
+    await as(a);
+    await assert.rejects(act("join"), /Unavailable/);
+    await as(b);
+    await act("unban", a);
+    await act("approve", c);
+    await as(c);
+    await act("leave");
+    await as(b);
+    await act("delete");
+    await as(a);
+  }
   const deck = async (r = round) =>
     (await run("select id from deck($1,'{}')", [r])).map((p) => p.id);
   const swipe = async (id, direction) =>
