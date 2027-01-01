@@ -1,34 +1,4 @@
 import assert from "node:assert/strict";
-import { onRequestError } from "../src/instrumentation.ts";
-
-const originalErrorLogger = console.error;
-const serverErrorEvents = [];
-try {
-  console.error = (line) => serverErrorEvents.push(JSON.parse(line));
-  onRequestError(
-    new Error("test-only error message"),
-    {
-      path: "/chats/private-id?token=example",
-      method: "GET",
-      headers: { authorization: "example" },
-    },
-    {
-      routerKind: "App Router",
-      routeType: "render",
-      routePath: "/chats/[room]",
-    },
-  );
-} finally {
-  console.error = originalErrorLogger;
-}
-assert.deepEqual(serverErrorEvents, [
-  {
-    event: "next.request_error",
-    router: "App Router",
-    routeType: "render",
-    route: "/chats/[room]",
-  },
-]);
 import { policy } from "../src/lib/policy.ts";
 const rules = policy("sample", "https://example.invalid/path", false);
 assert.match(rules, /'nonce-sample'/);

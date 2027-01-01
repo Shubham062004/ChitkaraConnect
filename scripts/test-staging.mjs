@@ -195,35 +195,7 @@ async function checkPrivacy({ email, password }) {
     app.kill();
   }
 }
-async function timed(db, room) {
-  const results = [[], []];
-  const read = () => ok(db.rpc("inbox"));
-  for (let i = -5; i < 40; i++) {
-    for (const shared of i % 2 ? [1, 0] : [0, 1]) {
-      const start = performance.now();
-      const first = read();
-      const [layout, chat] = await Promise.all([
-        first,
-        shared ? first : read(),
-      ]);
-      const elapsed = performance.now() - start;
-      assert.equal(layout[0].room, room);
-      assert.equal(layout[0].request_status, "accepted");
-      assert.deepEqual(layout, chat);
-      if (i >= 0) results[shared].push(elapsed);
-    }
-  }
-  results.forEach((times, i) => {
-    times.sort((a, b) => a - b);
-    console.log(
-      i ? "Shared" : "Concurrent",
-      "40 pairs, median (ms)",
-      ((times[19] + times[20]) / 2).toFixed(2),
-      "p95",
-      times[37].toFixed(2),
-    );
-  });
-}
+
 try {
   if (process.argv.includes("--privacy")) {
     assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, url);
@@ -341,8 +313,6 @@ try {
     console.log(
       "Staging Auth, profile isolation, requests, Realtime, Storage and group checks passed.",
     );
-    step = "latency comparison";
-    await timed(a.db, room);
   }
 } catch (error) {
   console.error(

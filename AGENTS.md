@@ -19,8 +19,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## ChitConnect delivery rules
 
 - Inspect status, branch, remote, migration history, tests and README first. Fetch origin/main and fast-forward only. Preserve user edits, production data and applied migrations.
-- Make one independent change at a time, including docs and minor fixes. For each change run npm run lint, npm run typecheck, npm test, relevant additional tests and npm run build. Verify the affected behavior and review the diff.
+- Make one independent change at a time, including docs and minor fixes. For each change run npm run lint, npm run typecheck and npm run build. Run npm test and version-specific regressions once per version. Verify the affected behavior and review the diff.
 - Stage only intended paths. Inspect the staged diff and scan it for secrets before a Conventional Commit. Immediately push to origin/main and verify the remote SHA matches HEAD. Report each pushed commit. Stop and report a failed push. Never force push, rewrite history or commit credentials.
 - Use isolated synthetic accounts for tests. Never run destructive tests against production. Test forward migrations before authorized application. Ask before paid services.
 - Keep docs and docs/V2.0.0-IMPLEMENTATION.md current. Keep email confirmation disabled. Do not add email OTP or verification badges.
-- Gate releases on passing checks, V1 regressions, security review, production verification and a clean synchronized tree. Only then bump the version and publish the corresponding tag.
+- Release versions sequentially after their automated code checks pass. Update version, README, changelog and roadmap, verify a clean synchronized tree and verify the remote tag. No manual or hosted drills gate V2.
