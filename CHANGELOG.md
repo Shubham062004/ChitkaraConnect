@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Added optional campus and alumni details, graduation year, bios and adult social links.
+- Added filters, shared-interest ranking, undo, request cancellation, a friends list and decline history.
+
 ## 2.1.0
 
 - Added student reports, restricted evidence review, group hiding, suspensions, bans and appeals.

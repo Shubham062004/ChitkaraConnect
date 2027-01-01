@@ -12,6 +12,12 @@
 - `ade9ece` promoted discovery controls. `9f14456` added reporting, age bands, throttling, restrictions and appeals. `6c0a2e9` limits access to reported private photos to open cases.
 - `920526f` added reporting and review screens. `76c7d47` added the caller-only paged export. `2912410` added case retention and public policies.
 - The database suite checks unauthorized and duplicate reports, admin-only review, access after decisions, appeals, age editing, export boundaries and private photo access. Public browser tests include the policies page.
-- Next is V2.2.0 profile fields, filtering, common interests and connection management.
+- Released at `59d4e87`.
+
+## V2.2.0
+
+- `8818ed6` extended profiles, exports and the ranked discovery query. `e5305d1` added filter controls and common interest hints. `8d379ff` added withdrawal, friends and history.
+- Database coverage includes filtered results, pause, sender ownership, cooldown and re-request. Existing accounts can keep optional fields blank.
+- Next is advanced messaging in V2.3.0.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

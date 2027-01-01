@@ -1,4 +1,4 @@
-# ChitConnect 2.1.0
+# ChitConnect 2.2.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -11,6 +11,12 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 - **Discover and connect.** Swipe right to send a chat request. Both people see it under **Chats → Requests**. The recipient can tap the sender’s photo to preview their profile, then use the green tick to accept or the red cross to decline. Accepting moves the conversation to **Messages** for both people and lets them send text and photos. A declined request stays in the sender’s Requests list as **Declined by [name]**.
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
 - **Manage your account.** Open **Profile → Account** for all five account actions. Choose Change password, enter your current password and confirm the new one. Sign in again after saving. Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
+
+## Profile and discovery
+
+Edit your profile to add optional campus, student or alumni status, graduation year and bio. Adults can also add Instagram and LinkedIn usernames. Tap About on a profile to read the details. Discovery keeps one photo per person. Use Filters to narrow the deck by campus, age, course and hobby. Shared interests rank profiles within each round.
+
+Undo the latest swipe in Discover or cancel an outgoing pending request in Chats. A one-minute cooldown limits repeat requests. Accepted connections appear under Friends and declined requests remain visible to the sender. Apply forward migrations through `20270101001200_withdraw_requests.sql` for V2.2.
 
 ## Safety and privacy
 

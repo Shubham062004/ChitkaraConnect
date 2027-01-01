@@ -6,7 +6,7 @@ This is the approved scope. Track progress, blockers, commits and next tasks in 
 
 Reporting users/messages/groups/photos, admin moderation, suspension/bans, appeals, block/unblock, privacy settings, pause discovery, age-appropriate protections, anti-spam, data export, retention, account deletion, privacy policy, terms and community guidelines.
 
-## V2.2.0 — Profile & Advanced Discovery
+## V2.2.0 — Profile & Advanced Discovery (released)
 
 Campus, student/alumni status, graduation year, optional bio/social links, improved profile editing, campus/course/age/hobby filters, common-interest recommendations, undo swipe, request cancellation, rejection history and friends list. Preserve one profile photo and gesture-only discovery.
 
