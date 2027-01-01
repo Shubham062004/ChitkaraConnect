@@ -44,12 +44,14 @@ try {
     "inbox",
     "message_action",
     "my_blocks",
+    "open_snap",
     "reactivate_my_account",
     "respond_to_chat_request",
     "retract_swipe",
     "send_attachment",
     "send_message",
     "send_reply",
+    "send_snap",
     "submit_case",
     "swipe",
     "unblock_student",
@@ -581,6 +583,41 @@ try {
     assert.deepEqual(await fileList(), []);
     await as(b);
     assert.deepEqual(await fileList(), [{ name: filePath }]);
+  }
+  {
+    await as(a);
+    const snap = async (once) =>
+      (
+        await run("select * from send_snap($1,$2,$3,'image/jpeg',$4)", [
+          room,
+          uid(),
+          once,
+          Buffer.from("ffd8ff00000000000000ffd9", "hex").toString("base64"),
+        ])
+      )[0];
+    const open = async (id) =>
+      (await run("select open_snap($1) media", [id]))[0].media;
+    const once = await snap(true),
+      day = await snap(false);
+    assert.equal(await open(once.id), null);
+    await as(c);
+    assert.equal(await open(once.id), null);
+    await assert.rejects(
+      run("select * from private.snap_payloads"),
+      /permission denied/,
+    );
+    await as(b);
+    assert.equal((await open(once.id)).mime, "image/jpeg");
+    assert.equal(await open(once.id), null);
+    assert.ok(await open(day.id));
+    assert.ok(await open(day.id));
+    await run("reset role");
+    await run(
+      "update private.snap_payloads set expires_at=now()-interval '1 second' where id=$1",
+      [day.id],
+    );
+    await run("set role authenticated");
+    assert.equal(await open(day.id), null);
   }
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
