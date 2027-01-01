@@ -1,3 +1,4 @@
+import { Report } from "@/components/report";
 import { redirect } from "next/navigation";
 import { current, server } from "@/lib/server";
 import Link from "next/link";
@@ -55,6 +56,7 @@ export default async function GroupDetails({
         <div className="min-w-0 wrap-anywhere">
           <h1 className="text-lg">{group.name}</h1>
           <MemberCount count={group.member_count} />
+          <Report kind="group" target={id} />
           {group.description && (
             <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
               {group.description}

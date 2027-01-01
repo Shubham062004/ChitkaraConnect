@@ -1,5 +1,6 @@
 "use client";
 
+import { Report } from "@/components/report";
 import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -61,6 +62,7 @@ function RequestPhoto({ person }: { person: Person }) {
               <X size={20} aria-hidden />
             </button>
           </div>
+          <Report kind="profile" target={person.id} />
         </Modal>
       )}
     </>

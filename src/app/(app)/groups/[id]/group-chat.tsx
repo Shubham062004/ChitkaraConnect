@@ -1,5 +1,6 @@
 "use client";
 
+import { Report } from "@/components/report";
 import {
   useCallback,
   useEffect,
@@ -210,6 +211,7 @@ export function GroupChat({
                 </p>
               )}
               {message.body}
+              {!mine && <Report kind="group_message" target={message.id} />}
               <small suppressHydrationWarning>
                 {new Date(message.created_at).toLocaleTimeString("en-IN", {
                   hour: "numeric",

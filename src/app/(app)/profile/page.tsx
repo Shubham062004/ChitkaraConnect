@@ -1,3 +1,4 @@
+import { Report } from "@/components/report";
 import { current, server } from "@/lib/server";
 import { z } from "zod";
 import { Blocked } from "./blocked";
@@ -21,7 +22,32 @@ async function BlockList() {
 }
 
 export default async function Profile() {
-  const { profile, discoveryPaused } = await current();
+  const { profile, discoveryPaused, restriction } = await current();
+  if (restriction)
+    return (
+      <>
+        <header>
+          <h1>Account restricted</h1>
+        </header>
+        <section className="space-y-3 rounded-2xl border border-white/10 bg-violet-500/10 p-4">
+          <h2 className="font-semibold">
+            {restriction === "infinity"
+              ? "Account banned"
+              : "Suspended until " +
+                new Date(restriction).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                }) +
+                " IST"}
+          </h2>
+          <p className="text-sm text-zinc-300">
+            Discovery, chats and groups are unavailable. You can request a
+            review or manage your account here.
+          </p>
+          <Report kind="appeal" target={profile.id} />
+        </section>
+        <AccountSettings />
+      </>
+    );
   return (
     <>
       <header>

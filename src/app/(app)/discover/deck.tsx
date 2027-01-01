@@ -1,4 +1,5 @@
 "use client";
+import { Report } from "@/components/report";
 import { useEffect, useState, useRef } from "react";
 import {
   motion,
@@ -121,6 +122,7 @@ export function Deck({ me }: { me: Person }) {
     <>
       <header>
         <Logo />
+        {card && <Report key={card.id} target={card.id} kind="profile" />}
       </header>
       <div className="relative flex flex-1 min-h-[360px] overflow-hidden rounded-[28px]">
         {card ? (

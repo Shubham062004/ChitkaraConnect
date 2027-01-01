@@ -46,6 +46,11 @@ export const account = cache(async () => {
   if (data?.deactivated_at) return null;
   return {
     id: user.id,
+    restriction:
+      data?.restricted_until === "infinity" ||
+      Date.parse(data?.restricted_until) > Date.now()
+        ? String(data.restricted_until)
+        : null,
     isAdmin: data?.is_admin === true,
     email: user.email!,
     // The V2.0 schema lacks this column. Do not offer a control until it exists.

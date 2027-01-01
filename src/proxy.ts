@@ -57,7 +57,7 @@ export async function proxy(request: NextRequest) {
   if (!user || !campus.safeParse(user.email).success) return navigate("guest");
   const { data, error } = await db
     .from("profiles")
-    .select("onboarding_complete,deactivated_at,is_admin")
+    .select("onboarding_complete,deactivated_at,is_admin,restricted_until")
     .eq("id", user.id)
     .maybeSingle();
   if (error)
@@ -67,6 +67,17 @@ export async function proxy(request: NextRequest) {
     );
   if (data?.deactivated_at) return navigate("guest");
   if (data?.is_admin) return navigate("admin");
+  if (
+    (data?.restricted_until === "infinity" ||
+      Date.parse(data?.restricted_until) > Date.now()) &&
+    path !== "/profile" &&
+    path !== "/profile/password"
+  ) {
+    const target = NextResponse.redirect(new URL("/profile", request.url));
+    response.cookies.getAll().forEach((c) => target.cookies.set(c));
+    target.headers.set("Cache-Control", "private, no-store");
+    return target;
+  }
   return navigate(data?.onboarding_complete ? "complete" : "incomplete");
 }
 export const config = {

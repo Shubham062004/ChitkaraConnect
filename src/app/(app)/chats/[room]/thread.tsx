@@ -1,4 +1,5 @@
 "use client";
+import { Report } from "@/components/report";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
@@ -97,6 +98,7 @@ export function Thread({
             {typing ? "Typing…" : online.has(person.id) ? "Online" : "Offline"}
           </p>
         </div>
+        <Report kind="profile" target={person.id} />
         <button
           className="icon"
           aria-label="Chat menu"
@@ -130,6 +132,9 @@ export function Thread({
           return (
             <div key={m.id} className={"bubble " + (mine ? "mine" : "")}>
               {m.image ? <Photo path={m.image} /> : m.body}
+              {!mine && (
+                <Report kind={m.image ? "photo" : "message"} target={m.id} />
+              )}
               <small suppressHydrationWarning>
                 {new Date(m.created_at).toLocaleTimeString("en-IN", {
                   hour: "numeric",
