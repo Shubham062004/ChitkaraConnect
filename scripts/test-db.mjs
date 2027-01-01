@@ -24,6 +24,18 @@ try {
     .sort()) {
     await db.exec(await readFile(directory + "/" + file, "utf8"));
   }
+  assert.deepEqual(
+    await run(
+      `select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity`,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await run(
+      `select t.relname from pg_constraint c join pg_class t on t.oid=c.conrelid where c.contype='f' and t.relnamespace in ('public'::regnamespace,'private'::regnamespace) and not exists(select from pg_index i where i.indrelid=t.oid and i.indkey[0]=c.conkey[1] and i.indpred is null)`,
+    ),
+    [],
+  );
   const publicFunctions = await run(`
     select p.proname,
       has_function_privilege('anon',p.oid,'execute') as guest,
