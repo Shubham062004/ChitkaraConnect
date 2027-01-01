@@ -6,9 +6,12 @@
 - `6342c09` moved operational drills out of V2. The [version checklist](V2.0.0-IMPLEMENTATION.md) follows the simplified scope. [Deferred work](V3-BACKLOG.md) does not gate releases.
 - The public site uses the free Vercel deployment. The separate Mumbai staging project contains only synthetic accounts. Use it only for testing migrations.
 
-## V2.1.0 in progress
+## V2.1.0
 
 - Discovery pause and owner-only unblock are implemented for migrated environments (`4786acb`, `2348109`, `1033fe9`, `78485ac`). The forward migrations promote the tested SQL. The normal database suite now covers stale swipes, group visibility and closed-room isolation.
-- Next, implement reports, moderation, appeals, safety rules, privacy, data export and retention, then finish policy pages.
+- `ade9ece` promoted discovery controls. `9f14456` added reporting, age bands, throttling, restrictions and appeals. `6c0a2e9` limits access to reported private photos to open cases.
+- `920526f` added reporting and review screens. `76c7d47` added the caller-only paged export. `2912410` added case retention and public policies.
+- The database suite checks unauthorized and duplicate reports, admin-only review, access after decisions, appeals, age editing, export boundaries and private photo access. Public browser tests include the policies page.
+- Next is V2.2.0 profile fields, filtering, common interests and connection management.
 
 Continue the [roadmap](V2-ROADMAP.md) in order. Deliver one tag per completed version.

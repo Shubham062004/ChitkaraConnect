@@ -1,4 +1,4 @@
-# ChitConnect 2.0.0
+# ChitConnect 2.1.0
 
 A phone-first friend discovery app for Chitkara University students and alumni across campuses. Built with Next.js App Router, strict TypeScript, Tailwind, Framer Motion and Supabase Auth, PostgreSQL, Storage and Realtime.
 
@@ -11,6 +11,14 @@ ChitConnect is an independent student community, not an official Chitkara Univer
 - **Discover and connect.** Swipe right to send a chat request. Both people see it under **Chats → Requests**. The recipient can tap the sender’s photo to preview their profile, then use the green tick to accept or the red cross to decline. Accepting moves the conversation to **Messages** for both people and lets them send text and photos. A declined request stays in the sender’s Requests list as **Declined by [name]**.
 - **Find and chat in groups.** Joined groups appear first. Explore shows all other campus groups in random order. Creating a group joins it automatically. Open any joined group to see its description and member count and exchange text messages with other members.
 - **Manage your account.** Open **Profile → Account** for all five account actions. Choose Change password, enter your current password and confirm the new one. Sign in again after saving. Log out here or on all devices from Profile. Existing V1 passwords still work. New passwords require 12 characters and at most 72 UTF-8 bytes. Deactivate from Profile to hide your profile and conversations until you sign in again. Delete account removes your account and profile data permanently and requires your current password and typing `DELETE`.
+
+## Safety and privacy
+
+Use the flag on a profile, chat message, photo or group to send a report. In Profile you can pause discovery, manage blocks and download a private JSON export. The export includes authored text and file references. It excludes other people's messages and image files.
+
+Discovery and direct chats separate users aged 16–17 from adults using self-reported ages. Groups are shared across age ranges. Administrators can review individual reports, hide groups, suspend access for seven days, ban an account or restore it on appeal. Restricted students can appeal from Profile. Closing a case ends reviewer access to the case and its private chat image. The database retains records for safety and appeals. See [privacy, terms and community guidelines](https://chitkaraconnect.vercel.app/policies).
+
+Apply forward migrations through `20270101001000_case_retention.sql` before deploying the V2.1 client. Existing accounts keep their data.
 
 ## Administrator access
 

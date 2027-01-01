@@ -2,7 +2,7 @@
 
 This is the approved scope. Track progress, blockers, commits and next tasks in [V2 implementation](V2-IMPLEMENTATION.md). [V2.0.0](V2.0.0-IMPLEMENTATION.md) delivers simplified administration. Deferred items live in the [V3 backlog](V3-BACKLOG.md).
 
-## V2.1.0 — Safety, Privacy & Moderation
+## V2.1.0 — Safety, Privacy & Moderation (released)
 
 Reporting users/messages/groups/photos, admin moderation, suspension/bans, appeals, block/unblock, privacy settings, pause discovery, age-appropriate protections, anti-spam, data export, retention, account deletion, privacy policy, terms and community guidelines.
 

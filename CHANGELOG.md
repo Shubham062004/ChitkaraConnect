@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (target 2.1.0)
+## 2.1.0
+
+- Added student reports, restricted evidence review, group hiding, suspensions, bans and appeals.
+- Separated minors and adults in direct connections, limited new requests and reports, and added a private data export.
+- Published privacy, retention, terms and community guidelines.
 
 - Added a discovery pause switch and server-side swipe restrictions.
 - Added a private block list and confirmed unblock flow. Previously closed direct chats stay closed.
