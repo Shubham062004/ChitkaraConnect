@@ -49,6 +49,7 @@ try {
     "message_action",
     "my_blocks",
     "open_snap",
+    "publish_story",
     "reactivate_my_account",
     "respond_to_chat_request",
     "retract_swipe",
@@ -56,6 +57,7 @@ try {
     "send_message",
     "send_reply",
     "send_snap",
+    "story_action",
     "submit_case",
     "swipe",
     "unblock_student",
@@ -726,6 +728,35 @@ try {
       1,
     );
     await run("set role authenticated");
+  }
+  {
+    await as(a);
+    const id = uid();
+    const action = async (key, op, value = null) =>
+      (await run("select story_action($1,$2,$3) result", [key, op, value]))[0]
+        .result;
+    const stories = () => run("select id from stories");
+    await assert.rejects(
+      run("select publish_story($1,'hi','text',$2)", [uid(), [c]]),
+      /audience/,
+    );
+    await run("select publish_story($1,'hi','text')", [id]);
+    await as(c);
+    assert.deepEqual(await stories(), []);
+    await assert.rejects(action(id, "view"), /Unavailable/);
+    await as(b);
+    assert.deepEqual(await stories(), [{ id }]);
+    await action(id, "view");
+    await action(id, "react", "👏");
+    await assert.rejects(action(id, "delete"), /Forbidden/);
+    await action(a, "mute");
+    assert.deepEqual(await stories(), []);
+    await action(a, "unmute");
+    await as(a);
+    assert.equal((await action(id, "viewers"))[0].reaction, "👏");
+    await action(id, "delete");
+    assert.deepEqual(await stories(), []);
+    await as(b);
   }
   const imageId = uid();
   const path = room + "/" + b + "/" + imageId + ".jpg";
