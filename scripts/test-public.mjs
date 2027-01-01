@@ -16,7 +16,6 @@ const app = spawn(
   ],
   {
     stdio: "ignore",
-    env: { ...process.env, RECOVERY_ENABLED: "false" },
   },
 );
 let browser;
@@ -76,11 +75,6 @@ try {
     }
   }
   await page.goto(base + "/login");
-  assert.equal(await page.locator("a[href='/forgot-password']").count(), 0);
-  assert.equal(
-    await page.getByRole("button", { name: /temporary credential/i }).count(),
-    0,
-  );
   const email = page.getByLabel("University email");
   await email.focus();
   await page.keyboard.type("synthetic@example.org");
@@ -99,20 +93,13 @@ try {
   assert.equal(await password.getAttribute("type"), "text");
   await page.keyboard.press("Enter");
   assert.equal(await password.getAttribute("type"), "password");
-  assert.equal((await page.goto(base + "/forgot-password")).status(), 404);
-  for (const path of [
-    "/admin/password-requests",
-    "/profile",
-    "/chats",
-    "/groups",
-    "/discover",
-  ]) {
+  for (const path of ["/admin", "/profile", "/chats", "/groups", "/discover"]) {
     await page.goto(base + path);
     assert.equal(page.url(), base + "/login");
   }
   assert.deepEqual(failures, []);
   console.log(
-    "Guest access, disabled recovery, mobile layout, CSP and keyboard navigation passed.",
+    "Guest access, mobile layout, CSP and keyboard navigation passed.",
   );
 } finally {
   await browser?.close();

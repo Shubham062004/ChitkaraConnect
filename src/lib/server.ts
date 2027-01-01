@@ -1,5 +1,4 @@
 import "server-only";
-import { resetCookie } from "./access";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -7,7 +6,6 @@ import { cache } from "react";
 import { campus, isConfigured, person } from "./schema";
 export async function server() {
   const jar = await cookies();
-  if (jar.has(resetCookie)) throw new Error("Password change required.");
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -48,6 +46,7 @@ export const account = cache(async () => {
   if (data?.deactivated_at) return null;
   return {
     id: user.id,
+    isAdmin: data?.is_admin === true,
     email: user.email!,
     // The V2.0 schema lacks this column. Do not offer a control until it exists.
     discoveryPaused:
@@ -60,6 +59,7 @@ export const account = cache(async () => {
 export async function current() {
   const user = await account();
   if (!user) redirect("/login");
+  if (user.isAdmin) redirect("/admin");
   if (!user.profile) redirect("/onboarding");
   return { ...user, profile: user.profile };
 }

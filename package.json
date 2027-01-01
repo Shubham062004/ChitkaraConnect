@@ -17,7 +17,6 @@
     "test:privacy": "node --experimental-strip-types scripts/test-db.mjs --staging",
     "test:staging": "node scripts/test-staging.mjs",
     "test:chat": "node scripts/test-chat.mjs",
-    "test:operator": "node scripts/test-operator.mjs",
     "test": "node --experimental-strip-types scripts/test-auth.mjs && node --experimental-strip-types scripts/test-db.mjs"
   },
   "dependencies": {

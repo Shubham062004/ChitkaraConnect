@@ -1,5 +1,5 @@
 import { policy } from "@/lib/policy";
-import { resetCookie, routeFor, type Access } from "@/lib/access";
+import { routeFor, type Access } from "@/lib/access";
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { campus, isConfigured } from "@/lib/schema";
@@ -31,18 +31,6 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   };
-  if (request.cookies.has(resetCookie)) {
-    if (
-      path !== "/change-password" &&
-      request.method !== "GET" &&
-      request.method !== "HEAD"
-    )
-      return new NextResponse(null, {
-        status: 403,
-        headers: { "Cache-Control": "no-store" },
-      });
-    return navigate("recovery");
-  }
   if (!isConfigured()) return navigate("guest");
   const db = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -67,47 +55,18 @@ export async function proxy(request: NextRequest) {
   // Actions check their own user and input. Never replay a form POST as a redirect.
   if (request.method !== "GET" && request.method !== "HEAD") return response;
   if (!user || !campus.safeParse(user.email).success) return navigate("guest");
-  if (user.id === process.env.RECOVERY_ADMIN_USER_ID) {
-    response.headers.set("Cache-Control", "private, no-store");
-    if (path === "/admin/login" || path === "/admin/password-requests")
-      return response;
-    const redirect = NextResponse.redirect(
-      new URL("/admin/login", request.url),
-    );
-    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-    redirect.headers.set("Cache-Control", "private, no-store");
-    return redirect;
-  }
-  let data: {
-    onboarding_complete: boolean | null;
-    deactivated_at?: string | null;
-  } | null = null;
-  const { data: fullProfile, error } = await db
+  const { data, error } = await db
     .from("profiles")
-    .select("onboarding_complete,deactivated_at")
+    .select("onboarding_complete,deactivated_at,is_admin")
     .eq("id", user.id)
     .maybeSingle();
-  if (error?.code === "42703") {
-    const { data: basicProfile, error: basicError } = await db
-      .from("profiles")
-      .select("onboarding_complete")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (basicError)
-      return new NextResponse(
-        "Could not load your profile. Refresh to try again.",
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    data = basicProfile;
-  } else if (error) {
+  if (error)
     return new NextResponse(
       "Could not load your profile. Refresh to try again.",
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
-  } else {
-    data = fullProfile;
-  }
   if (data?.deactivated_at) return navigate("guest");
+  if (data?.is_admin) return navigate("admin");
   return navigate(data?.onboarding_complete ? "complete" : "incomplete");
 }
 export const config = {

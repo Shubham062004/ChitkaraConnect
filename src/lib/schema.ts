@@ -47,8 +47,7 @@ export const newPassword = z
     (value) =>
       !value.includes("\0") &&
       value.trim().length >= 12 &&
-      !/^(.)\1+$|^(password|chitkara|qwerty|12345678)\d*$/i.test(value) &&
-      !value.startsWith("CC2-"),
+      !/^(.)\1+$|^(password|chitkara|qwerty|12345678)\d*$/i.test(value),
     "Choose a less predictable passphrase.",
   );
 export const passwordPair = z

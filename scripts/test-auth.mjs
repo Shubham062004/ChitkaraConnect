@@ -75,7 +75,6 @@ for (const password of [
   "a".repeat(20),
   "password12345",
   "é".repeat(37),
-  "CC2-example-value",
 ]) {
   assert.equal(registration.safeParse({ ...input, password }).success, false);
 }
@@ -122,9 +121,8 @@ for (const path of [
   "/",
   "/login",
   "/signup",
-  "/forgot-password",
-  "/admin/password-requests",
-  "/change-password",
+  "/admin",
+  "/admin/settings",
   "/onboarding",
   "/discover",
   "/groups",
@@ -136,11 +134,9 @@ for (const path of [
   "/profile/password",
   "/matches",
 ]) {
-  assert.equal(
-    routeFor(path, "recovery"),
-    path === "/change-password" ? null : "/change-password",
-  );
-  const entry = ["/login", "/signup", "/forgot-password"].includes(path);
+  const adminPath = path === "/admin" || path.startsWith("/admin/");
+  assert.equal(routeFor(path, "admin"), adminPath ? null : "/admin");
+  const entry = ["/login", "/signup"].includes(path);
   assert.equal(
     routeFor(path, "guest"),
     entry || path === "/" ? null : "/login",
@@ -151,10 +147,7 @@ for (const path of [
   );
   assert.equal(
     routeFor(path, "complete"),
-    entry ||
-      path === "/" ||
-      path === "/change-password" ||
-      path === "/onboarding"
+    entry || path === "/" || adminPath || path === "/onboarding"
       ? "/discover"
       : null,
   );

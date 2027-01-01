@@ -15,14 +15,12 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { redeem } from "@/app/change-password/actions";
 import { login } from "@/app/auth";
 import { campus, credentials } from "@/lib/schema";
 import { Logo } from "./logo";
 import "./form.css";
 
-export function LoginForm({ recovery }: { recovery: boolean }) {
-  const [temporary, setTemporary] = useState(false);
+export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +78,7 @@ export function LoginForm({ recovery }: { recovery: boolean }) {
               }
               setBusy(true);
               try {
-                const result = await (temporary ? redeem : login)(input.data);
+                const result = await login(input.data);
                 if (typeof result === "string") {
                   setError(result);
                   setBusy(false);
@@ -94,8 +92,6 @@ export function LoginForm({ recovery }: { recovery: boolean }) {
             }}
           >
             <CredentialsFields
-              key={String(temporary)}
-              temporary={temporary}
               signin
               emailError={emailError}
               setEmailError={setEmailError}
@@ -121,30 +117,6 @@ export function LoginForm({ recovery }: { recovery: boolean }) {
             </button>
           </form>
 
-          {recovery && (
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={temporary}
-              className="secondary mt-3 w-full"
-              onClick={() => {
-                setError("");
-                setTemporary(!temporary);
-              }}
-            >
-              {temporary
-                ? "Use my normal password"
-                : "Use temporary credential"}
-            </button>
-          )}
-          {recovery && (
-            <Link
-              className="flex justify-center items-center min-h-11 text-purple-300"
-              href="/forgot-password"
-            >
-              Forgot password?
-            </Link>
-          )}
           <div className="login-divider" aria-hidden="true">
             <span>New to ChitConnect?</span>
           </div>
@@ -164,13 +136,11 @@ export function LoginForm({ recovery }: { recovery: boolean }) {
 }
 
 export function CredentialsFields({
-  temporary = false,
   signin = false,
   emailError,
   setEmailError,
   clearError,
 }: {
-  temporary?: boolean;
   signin?: boolean;
   emailError: string;
   setEmailError: (message: string) => void;
@@ -284,9 +254,7 @@ export function CredentialsFields({
       </div>
 
       <div className="login-field">
-        <label htmlFor={passwordId}>
-          {temporary ? "Temporary credential" : "Password"}
-        </label>
+        <label htmlFor={passwordId}>Password</label>
         <div className="login-input-wrap login-password">
           <Lock size={18} className="login-input-icon" aria-hidden />
           <input
@@ -296,10 +264,8 @@ export function CredentialsFields({
             required
             minLength={8}
             maxLength={128}
-            placeholder={
-              temporary ? "Paste your credential" : "Enter your password"
-            }
-            autoComplete={temporary ? "off" : "current-password"}
+            placeholder="Enter your password"
+            autoComplete="current-password"
             onChange={() => clearError()}
           />
           <button

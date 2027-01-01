@@ -119,13 +119,6 @@ async function checkPrivacy({ email, password }) {
     ],
     {
       stdio: "ignore",
-      env: {
-        ...process.env,
-        RECOVERY_ENABLED: "false",
-        SUPABASE_RECOVERY_SECRET_KEY: "",
-        RECOVERY_ADMIN_USER_ID: "",
-        RECOVERY_ADMIN_FACTOR_ID: "",
-      },
     },
   );
   let browser;
@@ -243,16 +236,17 @@ try {
     const a = await student("Alpha"),
       b = await student("Beta"),
       c = await student("Gamma");
-    step = "profiles and recovery permissions";
+    step = "profiles and admin permissions";
     assert.deepEqual(
       await ok(c.db.from("profiles").select("id").eq("id", a.id)),
       [],
     );
-    const restricted = await c.db.rpc("recovery_command", {
-      op: "list",
-      args: {},
-    });
-    assert.equal(restricted.error?.code, "42501");
+    assert.deepEqual(await ok(c.db.from("admin_dashboard").select("id")), []);
+    assert.equal(
+      (await c.db.from("profiles").update({ is_admin: true }).eq("id", c.id))
+        .error?.code,
+      "42501",
+    );
     step = "request authorization";
     const { room } = await ok(
       a.db.rpc("swipe", {

@@ -14,9 +14,7 @@ import sharp from "sharp";
 import { headers } from "next/headers";
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
-import { configuredOperator, operator } from "@/lib/operator";
 import { account } from "@/lib/server";
-import { command, isolatedAuth, recoveryEnabled } from "@/lib/recovery";
 import { allowAttempt } from "@/lib/attempts";
 
 async function allowed(action: string, email: string) {
@@ -26,11 +24,7 @@ async function allowed(action: string, email: string) {
   const key = createHash("sha256").update(email).digest("hex");
   if ((ip && !allowAttempt(action + ip, 40)) || !allowAttempt(action + key, 8))
     return false;
-  if (!recoveryEnabled()) return true;
-  return (
-    (await command("limit", { bucket: action + key }).catch(() => false)) ===
-    true
-  );
+  return true;
 }
 
 export async function login(input: unknown) {
@@ -46,36 +40,23 @@ export async function login(input: unknown) {
     password: parsed.data.password,
   });
   if (error) return loginError(error);
-  if (configuredOperator(data.user.id)) return { destination: "/admin/login" };
-  let profile: {
-    onboarding_complete: boolean | null;
-    deactivated_at?: string | null;
-  } | null = null;
-  const { data: fullProfile, error: lookupError } = await db
+  const { data: profile, error: lookupError } = await db
     .from("profiles")
-    .select("onboarding_complete,deactivated_at")
+    .select("onboarding_complete,deactivated_at,is_admin")
     .eq("id", data.user.id)
     .maybeSingle();
-  if (lookupError?.code === "42703") {
-    const { data: basicProfile, error: basicError } = await db
-      .from("profiles")
-      .select("onboarding_complete")
-      .eq("id", data.user.id)
-      .maybeSingle();
-    if (basicError) return "Could not load your profile. Reload to try again.";
-    profile = basicProfile;
-  } else if (lookupError) {
-    return "Could not load your profile. Reload to try again.";
-  } else {
-    profile = fullProfile;
-  }
+  if (lookupError) return "Could not load your profile. Reload to try again.";
   if (profile?.deactivated_at) {
     const { error: reactivationError } = await db.rpc("reactivate_my_account");
     if (reactivationError)
       return "Could not reactivate your account. Try again.";
   }
   return {
-    destination: profile?.onboarding_complete ? "/discover" : "/onboarding",
+    destination: profile?.is_admin
+      ? "/admin"
+      : profile?.onboarding_complete
+        ? "/discover"
+        : "/onboarding",
   };
 }
 
@@ -93,7 +74,7 @@ export async function signup(input: unknown) {
 
 export async function changePassword(form: FormData) {
   const user = await account();
-  if (!user || (!user.profile && (await operator())?.state !== "initial"))
+  if (!user || (!user.profile && !user.isAdmin))
     return "Log in to change your password.";
   const values = passwordPair.safeParse(Object.fromEntries(form));
   if (!values.success) return values.error.issues[0].message;
@@ -108,24 +89,15 @@ export async function changePassword(form: FormData) {
     return "Choose a different new password.";
   if (!(await allowed("change", user.email)))
     return "Wait a minute before trying again.";
-  // Reauthenticate independently even when the Auth provider ignores current_password.
-  const { auth } = isolatedAuth();
-  const proof = await auth.signInWithPassword({ email: user.email, password });
-  if (proof.error) return "Check your current password and try again.";
-  try {
-    if (proof.data.user.id !== user.id) return "Log in again.";
-    const { error } = await auth.updateUser({
-      password: values.data.password,
-      current_password: password,
-    });
-    if (error)
-      return "Could not update the password. Check your details and retry.";
-    if ((await auth.signOut({ scope: "global" })).error)
-      return "Password changed. Use Log out all devices from Profile.";
-  } finally {
-    await auth.signOut({ scope: "local" });
-  }
-  await (await server()).auth.signOut({ scope: "local" });
+  const { auth } = await server();
+  const { error } = await auth.updateUser({
+    password: values.data.password,
+    current_password: password,
+  });
+  if (error)
+    return "Could not update the password. Check your current password and try again.";
+  if ((await auth.signOut({ scope: "global" })).error)
+    return "Password changed. Log out of all devices from your account.";
   redirect("/login");
 }
 

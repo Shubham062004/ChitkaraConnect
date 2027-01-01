@@ -87,7 +87,7 @@ try {
       "-p",
       "39489",
     ],
-    { stdio: "ignore", env: { ...process.env, RECOVERY_ENABLED: "false" } },
+    { stdio: "ignore" },
   );
   for (let i = 0; i < 80; i++) {
     if (app.exitCode !== null) throw Error("Local server failed");

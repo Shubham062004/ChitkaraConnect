@@ -296,6 +296,7 @@ export type Database = {
           avatar: string | null;
           course: string | null;
           deactivated_at: string | null;
+          is_admin: boolean;
           email: string;
           hobbies: string[] | null;
           id: string;
@@ -369,6 +370,7 @@ export type Database = {
       };
     };
     Views: {
+      admin_dashboard: { Row: { id: string | null }; Relationships: [] };
       group_directory: {
         Row: {
           description: string | null;
@@ -424,12 +426,12 @@ export type Database = {
           unread: number;
         }[];
       };
-      operator_status: { Args: Record<PropertyKey, never>; Returns: string };
+
       reactivate_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
-      recovery_command: { Args: { args: Json; op: string }; Returns: Json };
+
       respond_to_chat_request: {
         Args: { p_accept: boolean; p_room: string };
         Returns: boolean;
