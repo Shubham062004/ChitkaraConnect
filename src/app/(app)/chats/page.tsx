@@ -1,5 +1,6 @@
 "use client";
 
+import { Stories } from "./stories";
 import { browser } from "@/lib/browser";
 import { Report } from "@/components/report";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -150,6 +151,7 @@ export default function Chats() {
       <header>
         <h1>Chats</h1>
       </header>
+      {!friends && !history && !viewingRequests && !archived && <Stories />}
       <div
         role="group"
         aria-label="Chat views"
